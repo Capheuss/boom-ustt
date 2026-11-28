@@ -89,6 +89,7 @@ class IssueUnitIO(
   val stt_vp           = if (enableSTT) Some(Input(Valid(UInt(robAddrSz.W)))) else None // [boom-ustt]
   val stt_head         = if (enableSTT) Some(Input(UInt(robAddrSz.W))) else None // [boom-ustt]
   val impede_release   = if (impedeUop) Some(Input(UInt(numImpedeEntries.W))) else None // [boom-ustt] #8
+  val impede_tags      = if (impedeUop) Some(Input(Vec(numImpedeEntries, Valid(UInt(robAddrSz.W))))) else None // [boom-ustt] checks only
 
   val event_empty      = Output(Bool()) // used by HPM events; is the issue unit empty?
 
@@ -171,6 +172,13 @@ abstract class IssueUnit(
     if (enableSTT) { // [boom-ustt] Tag lifetime (spec section 5)
       STTAssertLive(issue_slots(i).valid, issue_slots(i).stt_held.get, issue_slots(i).uop.rob_idx,
         io.stt_head.get, s"IQ type $iqType slot $i")
+    }
+    if (impedeUop) { // [boom-ustt] #8: a waiting slot's entry is live and holds the slot's own root,
+      // so slots that share an entry have the same root. The shadow tag clears in the cycle the entry releases.
+      val s = issue_slots(i)
+      val e = io.impede_tags.get(s.uop.impede_idx.get)
+      assert(!(s.valid && s.uop.impede_busy.get && !(e.valid && s.stt_held.get.valid && s.stt_held.get.bits === e.bits)),
+        s"[boom-ustt] IQ type $iqType slot $i waits on an impede entry that is free or holds another root")
     }
   }
 

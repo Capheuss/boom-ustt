@@ -1097,7 +1097,11 @@ class BoomCore()(implicit p: Parameters) extends BoomModule
     }
     stt_impede.foreach { t =>
       issue_units.foreach(_.io.impede_release.get := t.io.release)
-      if (usingFPU) fp_pipeline.io.impede_release.get := t.io.release
+      issue_units.foreach(_.io.impede_tags.get := t.io.tags)
+      if (usingFPU) {
+        fp_pipeline.io.impede_release.get := t.io.release
+        fp_pipeline.io.impede_tags.get    := t.io.tags
+      }
     }
     // A branch or jalr resolves (and may redirect) only with the cleared tag it was issued with.
     for (b <- brinfos) {

@@ -279,6 +279,13 @@ class STTImpedeSpec extends AnyFunSpec with IssueUnitConstants
     i
   }
 
+  /** Ask for an entry on lane 0, without firing, for a root no entry holds, so the lane cannot join one. */
+  def probe(c: STTImpedeTableHarness): Unit = {
+    val l = c.io.lanes(0)
+    l.need.poke(true.B); l.fire.poke(false.B)
+    l.yrot.valid.poke(true.B); l.yrot.bits.poke(15.U)
+  }
+
   describe("STTImpedeTable") {
     it("releases an entry once the VP passes its root, never in the allocation cycle, then frees it") {
       simulate(new STTImpedeTableHarness) { c =>
@@ -308,7 +315,7 @@ class STTImpedeSpec extends AnyFunSpec with IssueUnitConstants
         val a = alloc(c, yrot = 2, rob = 6)
         val b = alloc(c, yrot = 3, rob = 7)
         assert(a != b, "two live entries share an index")
-        c.io.lanes(0).need.poke(true.B)
+        probe(c)
         c.io.full(0).expect(true.B, s"all $entries entries are held")
         c.io.lanes(0).need.poke(false.B)
         c.io.full(0).expect(false.B, "no request, no hazard")
@@ -316,7 +323,7 @@ class STTImpedeSpec extends AnyFunSpec with IssueUnitConstants
         c.io.release.expect((BigInt(1) << a).U, "only root 2 is older than the VP")
         c.clock.step()
         setVP(c.io.vp, c.io.head, Some(1))
-        c.io.lanes(0).need.poke(true.B)
+        probe(c)
         c.io.full(0).expect(false.B, "entry freed")
         c.io.idx(0).expect(a.U, "the freed entry is reused")
       }
@@ -331,11 +338,11 @@ class STTImpedeSpec extends AnyFunSpec with IssueUnitConstants
         c.io.mispredict_mask.poke(1.U)
         c.clock.step()
         c.io.mispredict_mask.poke(0.U)
-        c.io.lanes(0).need.poke(true.B)
+        probe(c)
         c.io.full(0).expect(false.B, "the killed entry is free")
         c.io.lanes(0).need.poke(false.B)
         alloc(c, yrot = 4, rob = 8)
-        c.io.lanes(0).need.poke(true.B)
+        probe(c)
         c.io.full(0).expect(true.B, "full again")
         c.io.lanes(0).need.poke(false.B)
         c.io.flush.poke(true.B)
@@ -343,7 +350,7 @@ class STTImpedeSpec extends AnyFunSpec with IssueUnitConstants
         c.io.flush.poke(false.B)
         setVP(c.io.vp, c.io.head, None)
         c.io.release.expect(0.U, "flushed entries do not release")
-        c.io.lanes(0).need.poke(true.B)
+        probe(c)
         c.io.full(0).expect(false.B, "flush freed every entry")
       }
     }
@@ -379,5 +386,131 @@ class STTImpedeSpec extends AnyFunSpec with IssueUnitConstants
     assert(ports(new WithSTTImpedeUop(numEntries = 2)))
     assert(!ports(new WithSTT))
     assert(!ports(Parameters.empty))
+  }
+}
+
+/** Per-root sharing (#8 review of PR #62), on a two-lane (Medium) table so a dispatch group can share. */
+class STTImpedeShareSpec extends AnyFunSpec
+{
+  val entries = 2
+  implicit val p: Parameters = {
+    import org.chipsalliance.cde.config.Config
+    import freechips.rocketchip.subsystem.{InSubsystem, TilesLocated}
+    import freechips.rocketchip.tile.{TileKey, TileVisibilityNodeKey}
+    val base: Parameters = new Config(
+      new WithSTTImpedeUop(numEntries = entries) ++
+      new WithNMediumBooms(1) ++
+      new freechips.rocketchip.system.BaseConfig)
+    val tile = base(TilesLocated(InSubsystem)).collect { case b: BoomTileAttachParams => b.tileParams }.head
+    base.alterMap(Map(TileKey -> tile, TileVisibilityNodeKey -> ConservativeSlotParams.visibilityNode(base)))
+  }
+
+  def reset(c: STTImpedeTableHarness): Unit = {
+    c.io.lanes.foreach { l =>
+      l.need.poke(false.B); l.fire.poke(false.B)
+      l.yrot.valid.poke(false.B); l.yrot.bits.poke(0.U)
+      l.br_mask.poke(0.U); l.rob_idx.poke(0.U)
+    }
+    c.io.resolve_mask.poke(0.U)
+    c.io.mispredict_mask.poke(0.U)
+    c.io.flush.poke(false.B)
+    c.io.vp.valid.poke(true.B); c.io.vp.bits.poke(1.U); c.io.head.poke(0.U)
+    c.reset.poke(true.B)
+    c.clock.step()
+    c.reset.poke(false.B)
+  }
+
+  def lane(c: STTImpedeTableHarness, w: Int, yrot: Int, rob: Int, brMask: Int = 0, fire: Boolean = true): Unit = {
+    val l = c.io.lanes(w)
+    l.need.poke(true.B); l.fire.poke(fire.B)
+    l.yrot.valid.poke(true.B); l.yrot.bits.poke(yrot.U)
+    l.br_mask.poke(brMask.U); l.rob_idx.poke(rob.U)
+  }
+
+  def idle(c: STTImpedeTableHarness): Unit = c.io.lanes.foreach { l => l.need.poke(false.B); l.fire.poke(false.B) }
+
+  def vp(c: STTImpedeTableHarness, v: Int): Unit = { c.io.vp.valid.poke(true.B); c.io.vp.bits.poke(v.U) }
+
+  describe("STTImpedeTable sharing") {
+    it("has two lanes") {
+      simulate(new STTImpedeTableHarness) { c => assert(c.io.lanes.length == 2) }
+    }
+
+    it("joins a valid entry with the same root, even when the table is full") {
+      simulate(new STTImpedeTableHarness) { c =>
+        reset(c)
+        lane(c, 0, yrot = 2, rob = 6)
+        val a = c.io.idx(0).peek().litValue
+        c.clock.step(); idle(c)
+        lane(c, 0, yrot = 3, rob = 7)
+        c.clock.step(); idle(c)
+        lane(c, 0, yrot = 2, rob = 9)
+        c.io.full(0).expect(false.B, "joining needs no free entry")
+        c.io.idx(0).expect(a.U, "joins the entry for root 2")
+        c.clock.step(); idle(c)
+        lane(c, 0, yrot = 4, rob = 10, fire = false)
+        c.io.full(0).expect(true.B, "the join took no entry")
+        idle(c)
+        vp(c, 3)
+        c.io.release.expect((BigInt(1) << a.toInt).U, "one release frees root 2 for both sharers")
+      }
+    }
+
+    it("takes a new entry instead of joining one that releases this cycle") {
+      simulate(new STTImpedeTableHarness) { c =>
+        reset(c)
+        lane(c, 0, yrot = 2, rob = 6)
+        val a = c.io.idx(0).peek().litValue
+        c.clock.step(); idle(c)
+        vp(c, 3)
+        c.io.release.expect((BigInt(1) << a.toInt).U)
+        lane(c, 0, yrot = 2, rob = 9)
+        c.io.full(0).expect(false.B)
+        assert(c.io.idx(0).peek().litValue != a, "a releasing entry is not joined")
+        c.clock.step(); idle(c)
+        vp(c, 1) // the new entry's root is unsafe again under an older branch in its group
+        c.io.release.expect(0.U, "the new entry waits on its own")
+      }
+    }
+
+    it("shares one new entry between same-root lanes of one dispatch group") {
+      simulate(new STTImpedeTableHarness) { c =>
+        reset(c)
+        lane(c, 0, yrot = 5, rob = 8)
+        lane(c, 1, yrot = 5, rob = 9)
+        c.io.full(0).expect(false.B)
+        c.io.full(1).expect(false.B)
+        val a = c.io.idx(0).peek().litValue
+        c.io.idx(1).expect(a.U, "lane 1 follows lane 0's new entry")
+        c.clock.step(); idle(c)
+        lane(c, 0, yrot = 6, rob = 10)
+        lane(c, 1, yrot = 7, rob = 11)
+        c.io.full(0).expect(false.B, "one entry is still free")
+        c.io.full(1).expect(true.B, "the group used one entry, not two")
+      }
+    }
+
+    it("keeps the oldest holder's branch mask") {
+      simulate(new STTImpedeTableHarness) { c =>
+        reset(c)
+        lane(c, 0, yrot = 2, rob = 6, brMask = 1)
+        val a = c.io.idx(0).peek().litValue
+        c.clock.step(); idle(c)
+        lane(c, 0, yrot = 2, rob = 9, brMask = 3) // younger: also under branch tag 1
+        c.io.idx(0).expect(a.U)
+        c.clock.step(); idle(c)
+        c.io.mispredict_mask.poke(2.U) // kills only the younger sharer
+        c.clock.step()
+        c.io.mispredict_mask.poke(0.U)
+        vp(c, 3)
+        c.io.release.expect((BigInt(1) << a.toInt).U, "the entry stays for the oldest holder")
+        vp(c, 1)
+        c.io.mispredict_mask.poke(1.U) // kills the oldest holder, and so every sharer
+        c.clock.step()
+        c.io.mispredict_mask.poke(0.U)
+        vp(c, 3)
+        c.io.release.expect(0.U, "killed with its oldest holder")
+      }
+    }
   }
 }
