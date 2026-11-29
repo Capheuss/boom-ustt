@@ -18,8 +18,8 @@ well means the reported overheads compare configurations that are identical
 except for the STT mechanisms. That isolates their cost, but it does not
 measure what the restriction itself costs against the stock Mega configuration,
 which ships with prefetching on. Two steps would close this gap. The first is
-to extend the audit to the prefetcher which means confirming that every prefetch derives from
-an access that already passed the STT gate, adding an assertion on its request
-path, and lifting the restriction. The second is to measure the protected
+to extend the audit to the prefetcher, confirming that every prefetch derives from
+an access that already passed the STT gate and adding an assertion on its request
+path, so that the restriction can be lifted. The second is to measure the protected
 configurations against the stock Mega configuration, separating the cost of the
 mechanisms from the cost of disabling prefetching.
