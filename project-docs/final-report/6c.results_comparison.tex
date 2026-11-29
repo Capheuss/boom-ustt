@@ -3,4 +3,14 @@
 \subsection{Comparison with $\mu$STT}
 \label{sec:results_comparison}
 
+% gem5 setup (checked 2026-11-28): reference/uSTT/gem5/stt_config/m1_processor.py,
+% M1CacheHierarchy, used by simpoint_restore.py (SPEC) and stt_test.py. Its L1I,
+% L1D and L2 come from gem5's standard-library cache classes
+% (src/python/gem5/components/cachehierarchies/classic/caches/), whose
+% PrefetcherCls defaults to StridePrefetcher, and m1_processor.py does not
+% override it. Core: 8-wide, 330 ROB, 130 LQ, 60 SQ, 120 IQ entries (Apple M1
+% Firestorm estimate).
+
 \textit{How these results compare with $\mu$STT's published results: its gem5 SPEC CPU2017 overheads against our F2 performance results, and its standalone RTL area and delay against our FPGA (\#14) and ASIC (\#59) reproductions, and which of its claims could be tested at BOOM's sizes.}
+
+\textit{To state when comparing overheads: $\mu$STT's gem5 system runs stride prefetchers at L1I, L1D and L2, in its insecure baseline and in its STT and $\mu$STT configurations alike, and models an 8-wide core with a 330-entry ROB. Our Mega configurations run with BOOM's prefetcher disabled, the baseline included (Section~\ref{sec:future_work}), on a 4-wide core with 128 ROB entries. Each study's overhead compares like with like, but the two are measured on different systems. Shorter speculation windows and no prefetcher are likely to make our overhead lower for reasons that are not about the design.}
