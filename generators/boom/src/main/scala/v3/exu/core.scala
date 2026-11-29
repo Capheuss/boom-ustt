@@ -1193,6 +1193,11 @@ class BoomCore()(implicit p: Parameters) extends BoomModule
     when (reads_mcycle) {
       printf("[stt-perf] cycle=%d impede_full_stall=%d\n", stt_perf_cycle, stt_perf_stalls)
     }
+    // [boom-ustt] #64: the same event for the Mega sweep on F2. FireSim turns covers into host-side
+    // AutoCounters (WithAutoCounter, module BoomCore); elsewhere cover generates nothing, so
+    // Verilator and synthesis are unchanged.
+    freechips.rocketchip.util.property.cover(stt_impede_stall, "stt_impede_full_stall",
+      "cycles in which the oldest held dispatch lane waits on a full impede table")
   }
 
   // Extra I/O
