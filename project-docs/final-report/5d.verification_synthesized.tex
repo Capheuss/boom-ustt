@@ -6,7 +6,7 @@ The synthesized STT logic is exercised on hardware. Every FireSim image is a
 Vivado synthesis and implementation of our RTL, and the security and
 performance runs execute it on the FPGA with the STT assertions synthesized in.
 The VCU118 netlist that the hardware cost comes from is not executed, so we
-check it structurally: every STT module appears in its hierarchical
+check it structurally to ensure that every STT module appears in its hierarchical
 utilization, and the synthesis log shows no STT logic removed other than the
 simulation-only tags. The testbenches released with $\mu$STT's standalone RTL
 were run in Vivado's simulator to validate the reference circuits before we
