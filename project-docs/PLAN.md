@@ -105,7 +105,7 @@ Each exists as a Chipyard config at three sizes. Small and Medium are for develo
 
 The primary hardware comparison uses full-system Medium VCU118 synthesis, placement and routing for Baseline, Conservative, STT and µSTT. Keep the part (`xcvu9p-flga2104-2L-e`), target clock (50 MHz), shell, memory/peripheral configuration and implementation/reporting procedure consistent across variants. Tile-only synthesis (#13) supports iteration and attribution; it does not replace the full-system comparison. The existing Mega configuration may supply supplemental results, but cannot serve as the baseline for Medium deltas. The frozen `baseline-v0` core remains the reference; adding the Medium FPGA wrapper does not move that tag.
 
-Full implementation supplies integrated resource and timing evidence, not proof of security. Combine it with the functional regression in Verilator, the #9 attacks on the Mega configs on F2 (#64), plus targeted xsim validation of the synthesized Medium baseline and a protected system in #15. Record the exact simulated hierarchy, memory model, initialization/result transport and any substitutions; a tile-only simulation is partial evidence for the full-system objective. No physical-board execution is claimed. Vectorless power is an estimate, and negative timing slack must be reported as a failure to meet the target.
+Full implementation supplies integrated resource and timing evidence, not proof of security. Combine it with the functional regression in Verilator and the #9 attacks on the Mega configs on F2 (#64). F2 runs a Vivado-synthesized build of the same RTL on an FPGA, which exercises the synthesized STT logic. The VCU118 netlist itself is not executed; #16 checks it structurally (every STT module present, no STT logic removed except simulation-only tags). xsim of the full system (#15) was dropped as redundant with F2. Vectorless power is an estimate, and negative timing slack must be reported as a failure to meet the target.
 
 ### 4.2 Where it goes in BOOM v3
 
@@ -142,7 +142,7 @@ Owners are from the midterm report (section 6), which calls them provisional. In
 | A. Rename side: taint tracking, Age Matrix | Christopher Rodolph | @Capheuss | #3 (with B), #4, #5 |
 | B. Issue side: transmitter delay, impede uop | Samir Joshi | @SamirJoshiGit | #3 (with A), #6, #7, #8 |
 | C. Security, verification, performance | Vincent Le | @vinle0 | #9, #10, #11 |
-| D. Hardware cost, VCU118, Vivado | Kuei Chen Kan | @erickan2002-del | #12, #13, #14, #15, #16 |
+| D. Hardware cost, VCU118, Vivado | Kuei Chen Kan | @erickan2002-del | #12, #13, #14, #16, #59 (#15 dropped) |
 | Everyone | | | #1 (environment), #2 (decisions), #39 (presentation), #40 (final report) |
 | Tracker | Christopher Rodolph | @Capheuss | #17 |
 
@@ -162,12 +162,12 @@ Each issue carries a *Done when* checklist and its blockers; the issue is the au
 | 10 | C2 Regression script | One command runs riscv-tests, the attacks, co-simulation and the switches-off Verilog diff for a config, treats a timeout as a failure, and prints a summary | #9 |
 | 11 | C3 Performance harness | Cycles and IPC for CoreMark, Dhrystone and the riscv-tests benchmarks, normalized to baseline, written to a CSV with config and commit | |
 | 12 | D1 VCU118 baseline | Add the Medium VCU118 config and complete its full flow at 50 MHz; hierarchical utilization, WNS/TNS and vectorless power collected by a script into a CSV; run time and peak memory recorded | |
-| 13 | D2 Out-of-context synthesis | Tile-only synthesis for Small, Medium and Mega, reported by the same script | #12 for the script |
+| 13 | D2 Out-of-context synthesis | Stretch goal, low priority: tile-only synthesis for Small, Medium and Mega, reported by the same script | #12 for the script |
 | 14 | D3 uSTT RTL reproduction | `stt_og` and `stt_age` synthesized at uSTT's parameters and at BOOM's; uSTT's testbenches pass in xsim; area and delay compared with the paper | |
-| 15 | D4 Vivado simulation | Approach chosen and written up for the synthesized Medium system; the Spectre gadget runs on baseline and one protected config, with simulation scope and substitutions explicit | #9, #12 |
-| 16 | D5 Cost comparison | One full-system Medium table: LUT, FF, BRAM, DSP, WNS and power for all four configs, same part, 50 MHz clock target and flow, with deltas attributed to rename, issue, ROB and LSU | #5, #6, #7, #8, #12, #13 |
+| 15 | D4 Vivado simulation | Dropped (2026-11-28): F2 runs the synthesized RTL (#64), and #16 checks the VCU118 netlist structurally | |
+| 16 | D5 Cost comparison | One full-system Mega (prefetching off) table: LUT, FF, BRAM, DSP, WNS and power for all five configs, same part, 50 MHz clock target and flow, with deltas attributed to rename, issue, ROB and LSU, and the netlist structural check; plus the sky130 comparisons | #7, #8, #12, #59, #66 |
 | 39 | Presentation (everyone) | Slides ready and rehearsed by Dec 1; every number already on its issue; measured and planned work kept apart | #10, #11, #16 |
-| 40 | Final report (everyone) | Midterm sections carried into `project-docs/final-report/`, evaluation added, builds in CI, submitted by Dec 11 | #39, #10, #11, #15, #16 |
+| 40 | Final report (everyone) | Midterm sections carried into `project-docs/final-report/`, evaluation added, builds in CI, submitted by Dec 11 | #39, #10, #11, #16, #64 |
 
 ---
 
@@ -184,7 +184,7 @@ STT only delays instructions. It never changes what they compute. So a protected
 | Co-simulation | Spike lockstep (`MediumBoomV3CosimConfig` and its STT variants) | No divergence | #10 |
 | Assertion | At every point a transmitter can fire, including LSU retry, replay and forwarding: stop simulation if its YRoT is not yet safe | Never fires on any test | #7 |
 | Security | Spectre v1, v2, RSB | Leak on baseline; nothing beyond chance on every protected config | #9 |
-| Synthesized design | uSTT's testbenches, then the Spectre gadget, in xsim | Matches the Verilator result | #14, #15 |
+| Synthesized design | uSTT's testbenches in xsim (#14); the synthesized RTL run on F2 (#64); structural check of the VCU118 netlist (#16) | Testbenches pass; attacks and assertions as in section 7; every STT module present, nothing removed but simulation-only tags | #14, #16, #64 |
 
 The conservative stand-in is strictly stronger than STT. An attack that succeeds against it points to a path that bypasses the issue queue, not to a flaw in taint tracking.
 
@@ -233,7 +233,7 @@ Milestones M0 to M4 have no date. They are reached in this order, and each one g
 | M2: conservative stand-in | Attacks fail, riscv-tests pass, slowdown measured; regression script and performance harness in use | #6, #10, #11 |
 | M3: baseline STT | Taint propagation and `isSafe` delay merged, LSU audit written; STT passes the whole ladder of section 6 and is measured on all three axes | #4, #7 |
 | M4: µSTT mechanisms | Age Matrix and impede uop checked as in M3 | #5, #8 |
-| M5: hardware evaluation (**Nov 30**) | Hardware comparison across all configs; Vivado simulation | #15, #16 |
+| M5: hardware evaluation (**Nov 30**) | Hardware comparison across all configs; F2 security and performance runs | #16, #64 |
 
 Sixteen days cover six milestones, so the tracks have to run in parallel from today:
 
@@ -242,7 +242,7 @@ Sixteen days cover six milestones, so the tracks have to run in parallel from to
 | A | Interface spec (#3) | Taint table, bypass, VP (#4) | Age Matrix (#5) |
 | B | Environment; spec review; conservative stand-in (#6) | `isSafe` delay and LSU audit (#7) | Impede uop: design note, then build (#8) |
 | C | PoCs leak on baseline (#9) | Regression script (#10), harness (#11), conservative results | STT and µSTT results |
-| D | Environment; baseline flow (#12), uSTT RTL (#14) | Out-of-context synthesis (#13); each protected config as it lands | All configs (#16), xsim (#15) |
+| D | Environment; baseline flow (#12), uSTT RTL (#14) | Out-of-context synthesis (#13); each protected config as it lands | All configs (#16) |
 
 Dec 2 to Dec 10 is for the report (#40) and presentation feedback, not for new design work.
 
@@ -256,7 +256,7 @@ Dec 2 to Dec 10 is for the report (#40) and presentation feedback, not for new d
 | 4 | The PoCs do not leak on our baseline | No security result at all | #9 is the first task on track C. `boom-attacks` was written for BOOM; check its config assumptions against Small and Medium |
 | 5 | The impede uop does not fit BOOM cleanly | BOOM does not crack instructions into uops as gem5-ARM does | Design note before code (#8). Cut line: report STT plus the Age Matrix, and the impede uop as designed but not built |
 | 6 | The full Medium flow on the VCU118 may be slow | Four implementations plus reruns may not fit; turnaround is not yet measured | Measure run time in #12. Iterate with tile-only synthesis (#13), then run full implementation for each reported variant; report incomplete full-flow coverage explicitly |
-| 7 | Simulation and FPGA system configurations differ | Medium core size alone does not establish matching memory, boot or result-transport behavior | Record configuration differences in #12/#15; adapt the #9 gadget harness and re-establish baseline leakage before evaluating a protected system |
+| 7 | Simulation and FPGA system configurations differ | Medium core size alone does not establish matching memory, boot or result-transport behavior | Record configuration differences in #64; adapt the #9 gadget harness and re-establish baseline leakage on F2 before evaluating a protected system |
 | 8 | Two environments are not set up | B and D cannot start | #1 first. Known `build-setup.sh` workaround is in #1's comment |
 | 9 | Sixteen days for M0 to M5, with Thanksgiving inside | #16 sits at the end of the longest chain (#3, #4, #7, #8), so any slip lands on the Nov 30 deadline | Tracks run in parallel; D measures each config as it lands instead of waiting for all four. The cut line (section 1) decides what is dropped: µSTT mechanisms before baseline STT |
 | 10 | Verilator time on larger cores | Primary development, regression and benchmarks use Medium for four configs | Use Small for fast smoke tests; validate same-group propagation and the Age Matrix on Medium. Record the run time of the regression in #10; relative simulation cost must be measured |
@@ -270,7 +270,7 @@ Dec 2 to Dec 10 is for the report (#40) and presentation feedback, not for new d
 | Threat model | Spectre (VP is the oldest unresolved branch). Futuristic is a stretch goal | Does not cover speculative store bypass or exceptions |
 | Core | BOOM v3 only | v4 is left alone |
 | Development and results configs | Medium for primary development and verification; Small for fast smoke tests. Reported results on Mega with prefetching off (amended on #2, 2026-11-28) | Medium exercises same-group taint propagation in Verilator. Mega adds width 4 and two memory ports, and is practical to run on F2. Prefetching stays off, as protected configs require, which keeps the #7 audit valid |
-| FPGA target | VCU118 (`xcvu9p-flga2104-2L-e`), Vivado 2023.2, reports and xsim, for hardware cost | No board, so the VCU118 gives cost and timing only |
+| Hardware-cost target | VCU118 part (`xcvu9p-flga2104-2L-e`), Vivado 2023.2, full-system implementation reports | It is the cost-measurement flow, and nothing runs on it. On-FPGA runs are on F2 (#64), whose FireSim builds can't give clean cost numbers |
 | Security and performance platform | FireSim on AWS F2 for the Mega configs (#64, `project-docs/aws-f2-firesim.md`); Verilator only for functional bugs and corner cases on short programs (Small, Medium, and the Mega gate in #66) | Image builds take hours and run on AWS; FireSim's memory model differs from Verilator's, so the two are never mixed in one comparison |
 | Hardware comparison flow | Full-system Mega (prefetching off) VCU118 synthesis through placement and routing at 50 MHz for all five variants (#16); #12's Medium baseline stays as a reference | Integrated timing and resource evidence costs more implementation time; tile-only results are supplemental |
 | Order | Conservative stand-in before STT | A week spent on a mechanism that is not the final design; it buys early security testing and an upper bound on cost |
@@ -286,7 +286,7 @@ Dec 2 to Dec 10 is for the report (#40) and presentation feedback, not for new d
 None blocks the work that starts now. Each has an issue that settles it.
 
 1. **Presentation slot:** Dec 2 or Dec 7. Until it is confirmed, we are ready on Dec 1 (#39).
-2. **How will xsim exercise the selected Medium FPGA system?** The full Medium hardware flow is selected (section 9 and #2). #12/#15 still need to establish the simulation boundary, boot/memory initialization and result transport, with #9 supplying the gadget. Record any behavioral models or omitted components; full-system implementation alone does not verify the attacks are blocked.
+2. **How will the synthesized system be exercised?** Resolved (#2, 2026-11-28): F2 runs a synthesized build of the RTL (#64), so xsim of the full system (#15) was dropped. #16 checks the VCU118 netlist structurally.
 3. **Owners are provisional** in the midterm report. Change the assignee on the issue and the table in section 5 if the team moves a task.
 4. **How much of uSTT's published evaluation can we compare against?** Its gem5 numbers are ARM and 8-wide. #14 says which claims we can test at BOOM's sizes.
 5. **Benchmarks heavier than CoreMark:** run on F2 (#64), where they are no longer limited by Verilator time. #11 records the Verilator benchmark set.

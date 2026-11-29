@@ -1,10 +1,13 @@
 % Owner: @erickan2002-del (track D). Only the owner edits this file; send input to them on #40. Checks on the synthesized design.
 
-% Issues #14 (D3), #15 (D4).
+% Issues #14 (D3), #16 (D5), #64 (D7).
 \paragraph{Synthesized design}
-Finally, short targeted programs, such as the Spectre gadget, are run in Vivado
-simulation of the synthesized design to confirm that the logic Vivado
-produces behaves like the Chisel we verified in Verilator. Before that, the
-testbenches released with $\mu$STT's standalone RTL are run in the same
-simulator, which should reproduce the published results and validate our
-simulation setup.
+The synthesized STT logic is exercised on hardware. Every FireSim image is a
+Vivado synthesis and implementation of our RTL, and the security and
+performance runs execute it on the FPGA with the STT assertions synthesized in.
+The VCU118 netlist that the hardware cost comes from is not executed, so we
+check it structurally: every STT module appears in its hierarchical
+utilization, and the synthesis log shows no STT logic removed other than the
+simulation-only tags. The testbenches released with $\mu$STT's standalone RTL
+were run in Vivado's simulator to validate the reference circuits before we
+synthesized them.

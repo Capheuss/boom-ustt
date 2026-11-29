@@ -1,11 +1,16 @@
 % Owner: @erickan2002-del (track D). Only the owner edits this file; send input to them on #40. How hardware cost is measured; the numbers go in 6b.
 
-% Issues #12 (D1), #13 (D2), #14 (D3), #15 (D4), #16 (D5).
+% Issues #12 (D1), #14 (D3), #16 (D5), #59 (D6).
 \paragraph{Hardware cost}
-We have no FPGA board available currently, so hardware cost comes from Vivado 2023.2 targeting the
-Xilinx VCU118 (\texttt{xcvu9p}), using Chipyard's existing BOOM FPGA configuration. The full flow 
-runs synthesis through implementation. It gives hierarchical utilization (to attribute logic to rename, 
-issue, ROB and LSU), timing slack, and power estimates. We utilize out-of-context synthesis of the BOOM 
-tile alone to provide a faster loop for checking design changes. We also synthesize $\mu$STT's released 
-rename-stage RTL at BOOM's parameters to reproduce the paper's area and delay claims and give a reference 
-for our Chisel versions.
+Hardware cost comes from a full-system Vivado 2023.2 implementation of every
+Mega configuration, targeting the Xilinx VCU118 part (\texttt{xcvu9p}) at
+50~MHz with Chipyard's VCU118 shell. Nothing runs on this target: it is our
+cost-measurement flow, because the FireSim builds that run on F2 include
+FireSim's own simulation logic, so their utilization is not the cost of our
+design. The flow runs synthesis through placement and routing. It gives
+hierarchical utilization, which attributes logic to rename, the issue queues,
+the ROB and the LSU, along with timing slack and vectorless power estimates.
+We also synthesize $\mu$STT's released rename-stage RTL, and our own taint
+table, at BOOM's parameters, both in Vivado and with Cadence Genus on SkyWater
+130~nm, the paper's node. This reproduces the paper's area and delay claims and
+isolates the cost of the Age Matrix.
