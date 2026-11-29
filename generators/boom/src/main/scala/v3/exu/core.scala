@@ -698,9 +698,15 @@ class BoomCore()(implicit p: Parameters) extends BoomModule
   val dis_rocc_alloc_stall = (dis_uops.map(_.uopc === uopROCC) zip block_rocc) map {case (p,r) =>
                                if (usingRoCC) p && r else false.B}
 
+  // [boom-ustt] Impede table (#8, project-docs/impede-uop.md): a tainted transmitter that enters an
+  // issue queue needs an entry, and waiting for one is a dispatch hazard like a full LDQ.
+  val stt_impede = if (impedeUop) Some(Module(new STTImpedeTable)) else None
+  val stt_impede_full = (0 until coreWidth).map(w => stt_impede.map(_.io.full(w)).getOrElse(false.B))
+
   val dis_hazards = (0 until coreWidth).map(w =>
                       dis_valids(w) &&
                       (  !rob.io.ready
+                      || stt_impede_full(w)
                       || ren_stalls(w)
                       || io.lsu.ldq_full(w) && dis_uops(w).uses_ldq
                       || io.lsu.stq_full(w) && dis_uops(w).uses_stq
@@ -719,6 +725,13 @@ class BoomCore()(implicit p: Parameters) extends BoomModule
   val dis_stalls = dis_hazards.scanLeft(false.B) ((s,h) => s || h).takeRight(coreWidth)
   dis_fire := dis_valids zip dis_stalls map {case (v,s) => v && !s}
   dis_ready := !dis_stalls.last
+
+  // [boom-ustt] #8 sweep: cycles in which the oldest held dispatch lane waits on a full impede
+  // table (other hazards on that lane may hold it too). Simulation only: a snapshot is printed at
+  // each mcycle read, so the two reads in setStats bracket the region the perf harness measures
+  // (scripts/perf/impede-stalls.sh). Not a CSR or PMU event; no hardware outside simulation.
+  val stt_impede_stall = (0 until coreWidth).map(w =>
+    stt_impede_full(w) && (if (w == 0) true.B else !dis_stalls(w-1))).reduce(_||_)
 
   if (usingPMU) {
     val registry = p(PMUScopeKey).get
@@ -850,6 +863,29 @@ class BoomCore()(implicit p: Parameters) extends BoomModule
     t.io.vp    := rob.io.stt_vp.get
     t.io.head  := rob.io.rob_head_idx
     t.io.flush := stt_flush_recovery.get
+  }
+
+  // [boom-ustt] Impede allocation (#8). Uops with an exception never enter an issue queue, so they
+  // take no entry. A lane's tag depends only on older lanes firing, so the hazard has no loop.
+  stt_impede.foreach { t =>
+    for (w <- 0 until coreWidth) {
+      val uop  = dis_uops(w)
+      val lane = t.io.lanes(w)
+      lane.need    := dis_valids(w) && uop.is_transmitter.get && uop.yrot.get.valid && !uop.exception
+      lane.fire    := dis_fire(w)
+      lane.yrot    := uop.yrot.get
+      lane.br_mask := uop.br_mask
+      lane.rob_idx := uop.rob_idx
+
+      dis_uops(w).impede_busy.get := lane.need
+      dis_uops(w).impede_idx.get  := t.io.idx(w)
+      assert(!(dis_fire(w) && uop.is_transmitter.get && uop.yrot.get.valid && !uop.exception &&
+        !dis_uops(w).impede_busy.get), "[boom-ustt] dispatch: tainted transmitter without an impede entry")
+    }
+    t.io.vp       := rob.io.stt_vp.get
+    t.io.head     := rob.io.rob_head_idx
+    t.io.brupdate := brupdate
+    t.io.flush    := RegNext(rob.io.flush.valid) // the issue-queue kill
   }
 
   //-------------------------------------------------------------
@@ -1064,6 +1100,15 @@ class BoomCore()(implicit p: Parameters) extends BoomModule
     io.lsu.stt_vp.get := rob.io.stt_vp.get
     for ((v, u) <- iss_valids zip iss_uops) {
       STTAssertIssue(v, u, stt_block.get, "int/mem")
+      if (impedeUop) STTAssertImpedeIssue(v, u, "int/mem")
+    }
+    stt_impede.foreach { t =>
+      issue_units.foreach(_.io.impede_release.get := t.io.release)
+      issue_units.foreach(_.io.impede_tags.get := t.io.tags)
+      if (usingFPU) {
+        fp_pipeline.io.impede_release.get := t.io.release
+        fp_pipeline.io.impede_tags.get    := t.io.tags
+      }
     }
     // A branch or jalr resolves (and may redirect) only with the cleared tag it was issued with.
     for (b <- brinfos) {
@@ -1136,6 +1181,19 @@ class BoomCore()(implicit p: Parameters) extends BoomModule
   rob.io.csr_replay.bits.uop := csr_exe_unit.io.iresp.bits.uop
   rob.io.csr_replay.bits.cause := MINI_EXCEPTION_CSR_REPLAY
   rob.io.csr_replay.bits.badvaddr := DontCare
+
+  if (impedeUop) {
+    val stt_perf_cycle  = RegInit(0.U(64.W))
+    val stt_perf_stalls = RegInit(0.U(64.W))
+    stt_perf_cycle  := stt_perf_cycle + 1.U
+    stt_perf_stalls := stt_perf_stalls + stt_impede_stall.asUInt
+    val reads_mcycle = csr_exe_unit.io.iresp.valid && !csr.io.rw_stall &&
+      csr.io.rw.cmd =/= freechips.rocketchip.rocket.CSR.N &&
+      csr.io.rw.addr === freechips.rocketchip.rocket.CSRs.mcycle.U
+    when (reads_mcycle) {
+      printf("[stt-perf] cycle=%d impede_full_stall=%d\n", stt_perf_cycle, stt_perf_stalls)
+    }
+  }
 
   // Extra I/O
   // Delay retire/exception 1 cycle
