@@ -27,7 +27,8 @@ results=$top/results
 mkdir -p "$results"
 log=$results/progress.log
 commit=$(cat "$top/COMMIT" 2>/dev/null || echo unknown)
-P=WithSynthAsserts_WithAutoILA_FRFCFS16GBQuadRankLLC4MB_BaseF2Config
+# shellcheck source=platform-config.sh
+source "$top/platform-config.sh"
 FREQ=50
 STRATEGY=TIMING
 
@@ -59,14 +60,17 @@ command -v vivado >/dev/null || { say "vivado not found (set VIVADO_SETTINGS)"; 
 git -C "$awsfpga" rev-parse --git-dir >/dev/null 2>&1 \
   || { say "$awsfpga is not a git clone; hdk_setup.sh needs one (git-lfs fetches hdk/common/ip)"; finish 1; }
 aws s3 rm "s3://$F2_S3_BUCKET/$prefix/status/rc" >/dev/null 2>&1
-say "start commit=$commit configs=[$*] freq=${FREQ}MHz strategy=$STRATEGY $(vivado -version | head -1)"
+say "start commit=$commit configs=[$*] base_platform=$F2_BASE_PLATFORM_CONFIG freq=${FREQ}MHz strategy=$STRATEGY $(vivado -version | head -1)"
 
 for C in "$@"; do
+  P=$(platform_config "$C")
   q=f2-firesim-FireSim-WithDefaultFireSimBridges_WithFireSimTestChipConfigTweaks_chipyard.$C-$P
   cl=$designs/cl_$q
   out=$results/$C
   mkdir -p "$out"
   [ -d "$cl/design" ] || { say "$C: no cl dir"; finish 1; }
+  # Per-image commit from gen-rtl.sh; COMMIT is the fallback for older directories.
+  img_commit=$(cat "$cl/BOOM_USTT_COMMIT" 2>/dev/null || echo "$commit")
 
   # Sample memory once a minute; record the peak.
   ( peak=0; while :; do
@@ -77,7 +81,7 @@ for C in "$@"; do
   mon=$!
 
   s=$(date +%s)
-  say "$C: vivado start"
+  say "$C: vivado start commit=$img_commit platform=$P"
   cp -f "$awsfpga/../build-bitstream.sh" "$cl/"
   "$cl/build-bitstream.sh" --cl_dir "$cl" --frequency $FREQ --strategy $STRATEGY > "$out/vivado.log" 2>&1
   rc=$?
@@ -95,7 +99,7 @@ for C in "$@"; do
   aws s3 cp "$tar" "s3://$F2_S3_BUCKET/$key" >/dev/null 2>>"$log" || { say "$C: upload FAILED"; finish 1; }
   aws ec2 create-fpga-image --region us-east-1 \
     --name "ustt-$C" \
-    --description "boom-ustt $commit chipyard.$C $P ${FREQ}MHz $STRATEGY" \
+    --description "boom-ustt $img_commit chipyard.$C $P ${FREQ}MHz $STRATEGY" \
     --input-storage-location "Bucket=$F2_S3_BUCKET,Key=$key" \
     --logs-storage-location "Bucket=$F2_S3_BUCKET,Key=$prefix/afi-logs/" \
     > "$out/create-fpga-image.json" 2>>"$log" || { say "$C: create-fpga-image FAILED"; finish 1; }
