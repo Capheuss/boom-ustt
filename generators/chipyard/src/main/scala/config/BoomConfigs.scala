@@ -146,6 +146,19 @@ class MegaBoomV3NoPrefetchSTTCosimConfig extends Config(
   new boom.v3.common.WithSTT ++
   new MegaBoomV3NoPrefetchCosimConfig)
 
+class MegaBoomV3NoPrefetchConservativeCosimConfig extends Config(
+  new boom.v3.common.WithConservativeSTT ++
+  new MegaBoomV3NoPrefetchCosimConfig)
+
+class MegaBoomV3NoPrefetchSTTAgeMatrixCosimConfig extends Config(
+  new boom.v3.common.WithSTTAgeMatrix ++
+  new MegaBoomV3NoPrefetchCosimConfig)
+
+class MegaBoomV3NoPrefetchUSTTCosimConfig extends Config(
+  new boom.v3.common.WithSTTImpedeUop(numEntries = 16) ++
+  new boom.v3.common.WithSTTAgeMatrix ++
+  new MegaBoomV3NoPrefetchCosimConfig)
+
 class dmiCheckpointingMediumBoomV3Config extends Config(
   new chipyard.config.WithNPMPs(0) ++                            // remove PMPs (reduce non-core arch state)
   new chipyard.harness.WithSerialTLTiedOff ++                    // don't attach anything to serial-tl
