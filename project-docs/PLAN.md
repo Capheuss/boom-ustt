@@ -101,11 +101,11 @@ Threat model, in short (midterm report section 3): attacker and victim share an 
 | STT | taint table + same-cycle bypass | `isSafe(yrot)` at issue, and on every LSU path | `enableSTT` | #4, #7 |
 | µSTT | Age Matrix | impede micro-op | `enableSTT`, Age Matrix flag, `impedeUop` | #5, #8 |
 
-Each exists as a Chipyard config at two sizes: Medium for primary development and reported results, Small for fast smoke tests. Required Small and Medium regression coverage remains unchanged. Switch and config names are fixed in #3.
+Each exists as a Chipyard config at three sizes. Small and Medium are for development and functional verification in Verilator. Mega with prefetching off (#66) is for the reported results, which are measured on F2 (#64) and the VCU118 (#16). Switch and config names are fixed in #3.
 
 The primary hardware comparison uses full-system Medium VCU118 synthesis, placement and routing for Baseline, Conservative, STT and µSTT. Keep the part (`xcvu9p-flga2104-2L-e`), target clock (50 MHz), shell, memory/peripheral configuration and implementation/reporting procedure consistent across variants. Tile-only synthesis (#13) supports iteration and attribution; it does not replace the full-system comparison. The existing Mega configuration may supply supplemental results, but cannot serve as the baseline for Medium deltas. The frozen `baseline-v0` core remains the reference; adding the Medium FPGA wrapper does not move that tag.
 
-Full implementation supplies integrated resource and timing evidence, not proof of security. Combine it with functional regression and the #9 attacks on Medium in Verilator, plus targeted xsim validation of the synthesized Medium baseline and a protected system in #15. Record the exact simulated hierarchy, memory model, initialization/result transport and any substitutions; a tile-only simulation is partial evidence for the full-system objective. No physical-board execution is claimed. Vectorless power is an estimate, and negative timing slack must be reported as a failure to meet the target.
+Full implementation supplies integrated resource and timing evidence, not proof of security. Combine it with the functional regression in Verilator, the #9 attacks on the Mega configs on F2 (#64), plus targeted xsim validation of the synthesized Medium baseline and a protected system in #15. Record the exact simulated hierarchy, memory model, initialization/result transport and any substitutions; a tile-only simulation is partial evidence for the full-system objective. No physical-board execution is claimed. Vectorless power is an estimate, and negative timing slack must be reported as a failure to meet the target.
 
 ### 4.2 Where it goes in BOOM v3
 
@@ -180,7 +180,7 @@ STT only delays instructions. It never changes what they compute. So a protected
 | Module | ChiselTest on the taint table: load takes its own ROB index, same-cycle bypass, restore after mispredict and exception | Zero failures | #4 |
 | Equivalence | Age Matrix against the baseline bypass on random rename groups, using uSTT's generator | Identical YRoTs | #5 |
 | Switches off | Diff of `generated-src` against `baseline-v0` | Identical Verilog | #10 |
-| Functional | riscv-tests ISA and benchmarks in Verilator | All pass; a timeout is a failure (it catches a transmitter waiting on a taint that never clears) | #10 |
+| Functional | riscv-tests ISA in Verilator; the benchmarks run on F2 (#64) | All pass; a timeout is a failure (it catches a transmitter waiting on a taint that never clears) | #10 |
 | Co-simulation | Spike lockstep (`MediumBoomV3CosimConfig` and its STT variants) | No divergence | #10 |
 | Assertion | At every point a transmitter can fire, including LSU retry, replay and forwarding: stop simulation if its YRoT is not yet safe | Never fires on any test | #7 |
 | Security | Spectre v1, v2, RSB | Leak on baseline; nothing beyond chance on every protected config | #9 |
@@ -198,7 +198,7 @@ Reporting rule: module tests, riscv-tests, co-simulation, attack runs, Verilator
 
 | Axis | Measurement | Tool | Reported as |
 | --- | --- | --- | --- |
-| Security | Secret recovered or not, per attack | FireSim on AWS F2 (#64); Verilator in the regression (#10) | Leak / no leak, per config |
+| Security | Secret recovered or not, per attack | FireSim on AWS F2, Mega configs (#64) | Leak / no leak, per config |
 | Performance | Cycles and IPC: CoreMark, Dhrystone, riscv-tests benchmarks, plus longer workloads | FireSim on AWS F2 (#64), never Spike; one platform config and FPGA frequency for every config | Normalized to the F2 baseline, on Mega (prefetching off) |
 | Hardware | LUT, FF, BRAM, DSP, WNS, vectorless power, hierarchical | Vivado 2023.2, full Mega (prefetching off) VCU118 implementation, `xcvu9p-flga2104-2L-e`, 50 MHz target (#16) | Absolute and delta against the Mega prefetch-off baseline, same shell and flow; vectorless power is estimated |
 
@@ -271,7 +271,7 @@ Dec 2 to Dec 10 is for the report (#40) and presentation feedback, not for new d
 | Core | BOOM v3 only | v4 is left alone |
 | Development and results configs | Medium for primary development and verification; Small for fast smoke tests. Reported results on Mega with prefetching off (amended on #2, 2026-11-28) | Medium exercises same-group taint propagation in Verilator. Mega adds width 4 and two memory ports, and is practical to run on F2. Prefetching stays off, as protected configs require, which keeps the #7 audit valid |
 | FPGA target | VCU118 (`xcvu9p-flga2104-2L-e`), Vivado 2023.2, reports and xsim, for hardware cost | No board, so the VCU118 gives cost and timing only |
-| Security and performance platform | FireSim on AWS F2 for the Mega configs (#64, `project-docs/aws-f2-firesim.md`); Verilator for development and verification on Small and Medium | Image builds take hours and run on AWS; FireSim's memory model differs from Verilator's, so the two are never mixed in one comparison |
+| Security and performance platform | FireSim on AWS F2 for the Mega configs (#64, `project-docs/aws-f2-firesim.md`); Verilator only for functional bugs and corner cases on short programs (Small, Medium, and the Mega gate in #66) | Image builds take hours and run on AWS; FireSim's memory model differs from Verilator's, so the two are never mixed in one comparison |
 | Hardware comparison flow | Full-system Mega (prefetching off) VCU118 synthesis through placement and routing at 50 MHz for all five variants (#16); #12's Medium baseline stays as a reference | Integrated timing and resource evidence costs more implementation time; tile-only results are supplemental |
 | Order | Conservative stand-in before STT | A week spent on a mechanism that is not the final design; it buys early security testing and an upper bound on cost |
 | Switches | Every mechanism behind a parameter, default off, identical Verilog when off | A little more configuration code |

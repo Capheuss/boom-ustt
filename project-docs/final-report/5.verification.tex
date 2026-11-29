@@ -15,8 +15,8 @@ timing. We verify in layers, from single modules up to the full SoC, so that a
 bug is caught at the smallest level where it can appear. Each check is
 reported only for the configurations it actually ran on; a module test does
 not stand in for a full-core run, and a test that times out counts as a
-failure. These checks run in Verilator RTL simulation, where every assertion is
-evaluated on every run. The security and performance results of
+failure. These checks run in Verilator RTL simulation on short programs, where
+every assertion is evaluated on every run. The security and performance results of
 Section~\ref{sec:results} are measured on the FPGA (Section~\ref{sec:approach}),
 with the same assertions synthesized into the design.
 

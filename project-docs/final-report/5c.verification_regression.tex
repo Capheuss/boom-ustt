@@ -3,7 +3,7 @@
 % Issue #10 (C2): riscv-tests and Spike co-simulation in the regression script.
 \paragraph{Functional regression}
 Every configuration in Table~\ref{tab:configs} must pass the RISC-V ISA tests
-and the riscv-tests benchmarks in Verilator, as the baseline does. Because a
+in Verilator, as the baseline does. Because a
 delay mechanism can fail by stalling forever rather than by computing a wrong
 value, a test that times out counts as a failure. This is crucial for catching
 deadlocks such as a transmitter that waits on a taint that is never cleared. 
@@ -22,7 +22,8 @@ result automatically. An attack must leak on the baseline, which shows the
 test itself works, and must fail on every protected configuration. Since the
 conservative stand-in is strictly stronger than STT, it gives a second reference point 
 such that any attack that succeeds against it points to a path that bypasses the issue queue, 
-rather than to a flaw in taint tracking. The attacks run both in the Verilator
-regression and on the FPGA. On the FPGA, the STT assertions are synthesized into
-the design, so a transmitter that fires with an unsafe tag stops the run there
-too, over far more cycles than Verilator can simulate.
+rather than to a flaw in taint tracking. The reported attack results are
+measured on the FPGA, where the STT assertions are synthesized into the design,
+so a transmitter that fires with an unsafe tag stops the run over far more
+cycles than Verilator can simulate. During development the attacks also ran in
+Verilator on Small and Medium, as an early check.
