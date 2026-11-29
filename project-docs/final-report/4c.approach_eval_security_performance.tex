@@ -2,9 +2,9 @@
 
 % Issues #9 (C1), #10 (C2), #11 (C3).
 \paragraph{Security and performance}
-Security and performance are measured on an AWS F2 FPGA with
-FireSim~\cite{Karandikar:FireSim:2018}, which runs each configuration's RTL
-cycle by cycle at FPGA speed. Every configuration uses the same FireSim memory
+Security and performance are measured on the Mega configurations, on an AWS
+F2 FPGA with FireSim~\cite{Karandikar:FireSim:2018}, which runs each
+configuration's RTL cycle by cycle at FPGA speed. Every configuration uses the same FireSim memory
 model and FPGA frequency. Security is tested with the BOOM Spectre proofs of
 concept, ported to Chipyard bare-metal tests: each attack must recover the secret
 on the baseline under FireSim's memory timing before a protected configuration's

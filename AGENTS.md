@@ -16,9 +16,11 @@ Tasks, owners, status, results and decisions live in the [issues](https://github
 
 A result counts only if it is reported on all three axes:
 
+Reported results use **Mega BOOM with prefetching off** (`MegaBoomV3NoPrefetchConfig` and its protected variants, #64) on all three axes. Small and Medium are the development and verification configs in Verilator.
+
 - **Security:** the Spectre PoCs (#9) leak on the baseline and do **not** leak on the protected configuration. Reported results are measured on an AWS F2 FPGA with FireSim (#64); Verilator runs the same attacks in the regression (#10).
 - **Performance:** cycles and IPC from FireSim on AWS F2, normalized to the F2 baseline (#64, with #11's benchmarks).
-- **Hardware:** LUTs, FFs, BRAM, DSPs, WNS and power from Vivado 2023.2 on the VCU118 part (#12, #16), plus standalone ASIC synthesis on sky130 (#59). A mitigation that breaks timing is reported as such, not hidden.
+- **Hardware:** LUTs, FFs, BRAM, DSPs, WNS and power from Vivado 2023.2 on the VCU118 part, on the same Mega configs (#16), plus standalone ASIC synthesis on sky130 (#59). A mitigation that breaks timing is reported as such, not hidden.
 
 | Track | Owner | What it produces | Issues |
 | ----- | ----- | ---------------- | ------ |
@@ -116,7 +118,7 @@ There is no lint script and no design CI. The checks are local, and which ones a
 - **Baseline is frozen.** The tag `baseline-v0` marks unmodified Chipyard 1.15.0 + BOOM `ba03175`. Every number is reported relative to it, with the commit hash it was measured on.
 - **Every mechanism is a switch.** New hardware sits behind a BOOM parameter (`enableSTT`, `impedeUop`, ...; default off) and gets its own Chipyard config (for example `SmallBoomV3STTConfig`). With every switch off, the generated Verilog must be identical to the baseline.
 - **Security before speed.** A protected config is timed only after it passes riscv-tests and blocks every attack in #9.
-- **Cycles come from cycle-exact RTL simulation, never from Spike.** Reported security and performance results come from FireSim on AWS F2 (#64, `project-docs/aws-f2-firesim.md`). Verilator is for development and verification (module tests, riscv-tests, cosim, directed cases, assertions), and xsim for #15. Spike is for functional checks and co-simulation.
+- **Cycles come from cycle-exact RTL simulation, never from Spike.** Reported security and performance results come from FireSim on AWS F2 with the Mega configs (#64, `project-docs/aws-f2-firesim.md`). Small and Medium don't run on F2. Verilator is for development and verification (module tests, riscv-tests, cosim, directed cases, assertions), and xsim for #15. Spike is for functional checks and co-simulation.
 - **One platform per comparison.** FireSim's memory model differs from Verilator's, so cycle counts from the two are never mixed in one comparison. Every config in an F2 comparison uses the same `PLATFORM_CONFIG` and FPGA frequency.
 - **FireSim's FPGA utilization is not hardware cost.** It includes FireSim's transforms and bridges. Hardware cost comes only from the Vivado and sky130 flows.
 - **Hardware numbers come from Vivado 2023.2** on the ECE machines; the department license is capped at 2023.10. Use the same part, clock and flow for every config.

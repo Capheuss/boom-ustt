@@ -1,6 +1,6 @@
 # Running boom-ustt on AWS F2 with FireSim
 
-How to run our BOOM configs on an AWS EC2 F2 FPGA (#64). F2 is used for two things: the Spectre attacks on an FPGA, and cycle counts for benchmarks too long for Verilator. Verification (module tests, riscv-tests, Spike cosim, directed cases, switches-off) stays on Verilator, and hardware cost (#16) stays on the Vivado VCU118 and sky130 flows.
+How to run our BOOM configs on an AWS EC2 F2 FPGA (#64). Only the Mega configs run on F2, with prefetching off (`MegaBoomV3NoPrefetchConfig` and its protected variants, added in #64); Small and Medium stay in Verilator. F2 is used for two things: the Spectre attacks on an FPGA, and cycle counts for benchmarks too long for Verilator. Verification (module tests, riscv-tests, Spike cosim, directed cases, switches-off) stays on Verilator, and hardware cost (#16) stays on the Vivado VCU118 and sky130 flows.
 
 This guide adapts the FireSim F2 documentation that ships with our Chipyard (`sims/firesim/docs/AWS-EC2-F2-Initial-Setup/` and `sims/firesim/docs/Getting-Started-Guides/AWS-EC2-F2-Getting-Started/`), plus lessons from a separate course project's custom F2 port. Read those docs for anything not covered here.
 
@@ -90,16 +90,16 @@ Run these with the instance switched to `f2.6xlarge`.
 Add one recipe per config to a build-recipes file, for example `sims/firesim-staging/ustt_config_build_recipes.yaml`. Copy the BOOM sample and change only the name and `TARGET_CONFIG`. Every recipe must use the same `PLATFORM_CONFIG` and `fpga_frequency`, so the cycle counts are comparable:
 
 ```yaml
-ustt_medium_stt:
+ustt_mega_stt:
     PLATFORM: f2
     TARGET_PROJECT: firesim
     TARGET_PROJECT_MAKEFRAG: ../../generators/firechip/chip/src/main/makefrag/firesim
     DESIGN: FireSim
-    TARGET_CONFIG: WithDefaultFireSimBridges_WithFireSimTestChipConfigTweaks_chipyard.MediumBoomV3STTConfig
+    TARGET_CONFIG: WithDefaultFireSimBridges_WithFireSimTestChipConfigTweaks_chipyard.MegaBoomV3NoPrefetchSTTConfig
     PLATFORM_CONFIG: WithSynthAsserts_WithAutoILA_FRFCFS16GBQuadRankLLC4MB_BaseF2Config
     deploy_quintuplet: null
     platform_config_args:
-        fpga_frequency: 65
+        fpga_frequency: 50
         build_strategy: TIMING
     post_build_hook: null
     metasim_customruntimeconfig: null
@@ -108,13 +108,13 @@ ustt_medium_stt:
 
 | Recipe | `TARGET_CONFIG` suffix |
 | --- | --- |
-| `ustt_medium_baseline` | `chipyard.MediumBoomV3Config` |
-| `ustt_medium_conservative` | `chipyard.MediumBoomV3ConservativeConfig` |
-| `ustt_medium_stt` | `chipyard.MediumBoomV3STTConfig` |
-| `ustt_medium_stt_agematrix` | `chipyard.MediumBoomV3STTAgeMatrixConfig` |
-| `ustt_medium_ustt` | the µSTT config from #8 |
+| `ustt_mega_baseline` | `chipyard.MegaBoomV3NoPrefetchConfig` |
+| `ustt_mega_conservative` | `chipyard.MegaBoomV3NoPrefetchConservativeConfig` |
+| `ustt_mega_stt` | `chipyard.MegaBoomV3NoPrefetchSTTConfig` |
+| `ustt_mega_stt_agematrix` | `chipyard.MegaBoomV3NoPrefetchSTTAgeMatrixConfig` |
+| `ustt_mega_ustt` | the Mega µSTT variant (#8, #64) |
 
-The sample uses 65 MHz for Large BOOM. Medium should close at least as easily, but check each build's timing report. If one config fails timing, lower `fpga_frequency` for **all** of them, not just that one. The target's cycle counts don't depend on the FPGA frequency, but a common setting keeps the builds comparable.
+The baseline is `MegaBoomV3NoPrefetchConfig`, not upstream `MegaBoomV3Config`, which has prefetching on. FireSim's sample Mega recipe (`firesim_megaboom_singlecore_no_nic_l2_llc4mb_ddr3`) uses 50 MHz. The protected configs add a little logic, so check each build's timing report. If one config fails timing, lower `fpga_frequency` for **all** of them, not just that one. The target's cycle counts don't depend on the FPGA frequency, but a common setting keeps the builds comparable.
 
 ## 8. Building the images
 

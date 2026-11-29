@@ -15,7 +15,7 @@ Sources: `project-docs/midterm-report/` (all sections), issues #1 to #17, #39 an
 
 1. **Goal.** Build STT, then the two µSTT mechanisms (Age Matrix, impede micro-op), into the RTL of SonicBOOM (BOOMv3). µSTT has only run in gem5 on ARM and as a standalone rename circuit, and neither evaluation ran an attack.
 2. **Four configurations**, each behind switches that default to off: Baseline, Conservative, STT, µSTT (section 4).
-3. **Three axes for every configuration:** security (Spectre PoCs) and performance (cycles and IPC), both measured with FireSim on an AWS F2 FPGA (#64), and hardware cost (Vivado 2023.2 on the VCU118 part, plus sky130 ASIC synthesis in #59). Verilator is the development and verification platform. A result counts only when all three are reported.
+3. **Three axes for every reported configuration, all on Mega BOOM with prefetching off (#64):** security (Spectre PoCs) and performance (cycles and IPC), both measured with FireSim on an AWS F2 FPGA (#64), and hardware cost (Vivado 2023.2 on the VCU118 part in #16, plus sky130 ASIC synthesis in #59). Small and Medium are the development and verification configs, in Verilator. A result counts only when all three are reported.
 4. **Four tracks, one owner each:** A rename side (Christopher), B issue side (Samir), C security, verification and performance (Vincent), D hardware cost (Kuei Chen).
 5. **Order:** baselines, then the conservative stand-in, then baseline STT, then µSTT. Security is checked before anything is timed.
 6. **Cut line.** If integration runs late, a correct baseline STT with a full evaluation comes before the µSTT mechanisms. The report then says which mechanisms are incomplete.
@@ -199,8 +199,8 @@ Reporting rule: module tests, riscv-tests, co-simulation, attack runs, Verilator
 | Axis | Measurement | Tool | Reported as |
 | --- | --- | --- | --- |
 | Security | Secret recovered or not, per attack | FireSim on AWS F2 (#64); Verilator in the regression (#10) | Leak / no leak, per config |
-| Performance | Cycles and IPC: CoreMark, Dhrystone, riscv-tests benchmarks, plus longer workloads | FireSim on AWS F2 (#64), never Spike; one platform config and FPGA frequency for every config | Normalized to the F2 baseline, on Medium |
-| Hardware | LUT, FF, BRAM, DSP, WNS, vectorless power, hierarchical | Vivado 2023.2, full Medium VCU118 implementation, `xcvu9p-flga2104-2L-e`, 50 MHz target | Absolute and delta against the Medium baseline, same shell and flow; vectorless power is estimated |
+| Performance | Cycles and IPC: CoreMark, Dhrystone, riscv-tests benchmarks, plus longer workloads | FireSim on AWS F2 (#64), never Spike; one platform config and FPGA frequency for every config | Normalized to the F2 baseline, on Mega (prefetching off) |
+| Hardware | LUT, FF, BRAM, DSP, WNS, vectorless power, hierarchical | Vivado 2023.2, full Mega (prefetching off) VCU118 implementation, `xcvu9p-flga2104-2L-e`, 50 MHz target (#16) | Absolute and delta against the Mega prefetch-off baseline, same shell and flow; vectorless power is estimated |
 
 Every number carries its config and commit and is posted on its issue. A mitigation that breaks timing is reported as such.
 
@@ -269,10 +269,10 @@ Dec 2 to Dec 10 is for the report (#40) and presentation feedback, not for new d
 | --- | --- | --- |
 | Threat model | Spectre (VP is the oldest unresolved branch). Futuristic is a stretch goal | Does not cover speculative store bypass or exceptions |
 | Core | BOOM v3 only | v4 is left alone |
-| Development and results configs | Medium for primary development and results; Small for fast smoke tests | Medium exercises same-group taint propagation and the Age Matrix; relative simulation cost must be measured (section 2.2 and #2) |
+| Development and results configs | Medium for primary development and verification; Small for fast smoke tests. Reported results on Mega with prefetching off (amended on #2, 2026-11-28) | Medium exercises same-group taint propagation in Verilator. Mega adds width 4 and two memory ports, and is practical to run on F2. Prefetching stays off, as protected configs require, which keeps the #7 audit valid |
 | FPGA target | VCU118 (`xcvu9p-flga2104-2L-e`), Vivado 2023.2, reports and xsim, for hardware cost | No board, so the VCU118 gives cost and timing only |
-| Security and performance platform | FireSim on AWS F2 for every reported config (#64, `project-docs/aws-f2-firesim.md`); Verilator for development and verification | Image builds take hours and run on AWS; FireSim's memory model differs from Verilator's, so the two are never mixed in one comparison |
-| Hardware comparison flow | Full-system Medium VCU118 synthesis through placement and routing at 50 MHz for all four variants | Integrated timing and resource evidence costs more implementation time; tile-only results are supplemental |
+| Security and performance platform | FireSim on AWS F2 for the Mega configs (#64, `project-docs/aws-f2-firesim.md`); Verilator for development and verification on Small and Medium | Image builds take hours and run on AWS; FireSim's memory model differs from Verilator's, so the two are never mixed in one comparison |
+| Hardware comparison flow | Full-system Mega (prefetching off) VCU118 synthesis through placement and routing at 50 MHz for all five variants (#16); #12's Medium baseline stays as a reference | Integrated timing and resource evidence costs more implementation time; tile-only results are supplemental |
 | Order | Conservative stand-in before STT | A week spent on a mechanism that is not the final design; it buys early security testing and an upper bound on cost |
 | Switches | Every mechanism behind a parameter, default off, identical Verilog when off | A little more configuration code |
 | Cycles | Cycle-exact RTL simulation only: FireSim on F2 for reported results, Verilator for verification | Slower than Spike |
