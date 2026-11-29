@@ -726,6 +726,13 @@ class BoomCore()(implicit p: Parameters) extends BoomModule
   dis_fire := dis_valids zip dis_stalls map {case (v,s) => v && !s}
   dis_ready := !dis_stalls.last
 
+  // [boom-ustt] #8 sweep: cycles in which the oldest held dispatch lane waits on a full impede
+  // table (other hazards on that lane may hold it too). Simulation only: a snapshot is printed at
+  // each mcycle read, so the two reads in setStats bracket the region the perf harness measures
+  // (scripts/perf/impede-stalls.sh). Not a CSR or PMU event; no hardware outside simulation.
+  val stt_impede_stall = (0 until coreWidth).map(w =>
+    stt_impede_full(w) && (if (w == 0) true.B else !dis_stalls(w-1))).reduce(_||_)
+
   if (usingPMU) {
     val registry = p(PMUScopeKey).get
     // BasicDispatcher requires capacity in every issue queue, independently of
@@ -1174,6 +1181,19 @@ class BoomCore()(implicit p: Parameters) extends BoomModule
   rob.io.csr_replay.bits.uop := csr_exe_unit.io.iresp.bits.uop
   rob.io.csr_replay.bits.cause := MINI_EXCEPTION_CSR_REPLAY
   rob.io.csr_replay.bits.badvaddr := DontCare
+
+  if (impedeUop) {
+    val stt_perf_cycle  = RegInit(0.U(64.W))
+    val stt_perf_stalls = RegInit(0.U(64.W))
+    stt_perf_cycle  := stt_perf_cycle + 1.U
+    stt_perf_stalls := stt_perf_stalls + stt_impede_stall.asUInt
+    val reads_mcycle = csr_exe_unit.io.iresp.valid && !csr.io.rw_stall &&
+      csr.io.rw.cmd =/= freechips.rocketchip.rocket.CSR.N &&
+      csr.io.rw.addr === freechips.rocketchip.rocket.CSRs.mcycle.U
+    when (reads_mcycle) {
+      printf("[stt-perf] cycle=%d impede_full_stall=%d\n", stt_perf_cycle, stt_perf_stalls)
+    }
+  }
 
   // Extra I/O
   // Delay retire/exception 1 cycle
