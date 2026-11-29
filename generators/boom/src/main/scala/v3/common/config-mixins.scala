@@ -107,6 +107,16 @@ class WithSTTImpedeUop(numEntries: Int = 4) extends Config((site, here, up) => {
   }
 })
 
+// [boom-ustt] Disable the L1D next-line prefetcher. Protected configs require it off, and the #7 LSU audit covers it only while it's off. Used by the Mega results configs (#66).
+class WithNoBoomPrefetching extends Config((site, here, up) => {
+  case TilesLocated(InSubsystem) => up(TilesLocated(InSubsystem), site) map {
+    case tp: BoomTileAttachParams => tp.copy(tileParams = tp.tileParams.copy(core = tp.tileParams.core.copy(
+      enablePrefetching = false
+    )))
+    case other => other
+  }
+})
+
 class WithNBoomPerfCounters(n: Int) extends Config((site, here, up) => {
   case TilesLocated(InSubsystem) => up(TilesLocated(InSubsystem), site) map {
     case tp: BoomTileAttachParams => tp.copy(tileParams = tp.tileParams.copy(core = tp.tileParams.core.copy(

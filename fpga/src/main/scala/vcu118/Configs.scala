@@ -92,3 +92,34 @@ class MediumBoomVCU118Config extends Config(
   new WithVCU118Tweaks ++
   new chipyard.MediumBoomV3Config
 )
+
+// [boom-ustt] Mega with prefetching off: the reported hardware-cost configs (#16, #66), same shell and 50 MHz target.
+class MegaBoomNoPrefetchVCU118Config extends Config(
+  new WithFPGAFrequency(50) ++
+  new WithVCU118Tweaks ++
+  new chipyard.MegaBoomV3NoPrefetchConfig
+)
+
+class MegaBoomNoPrefetchConservativeVCU118Config extends Config(
+  new WithFPGAFrequency(50) ++
+  new WithVCU118Tweaks ++
+  new chipyard.MegaBoomV3NoPrefetchConservativeConfig
+)
+
+class MegaBoomNoPrefetchSTTVCU118Config extends Config(
+  new WithFPGAFrequency(50) ++
+  new WithVCU118Tweaks ++
+  new chipyard.MegaBoomV3NoPrefetchSTTConfig
+)
+
+class MegaBoomNoPrefetchSTTAgeMatrixVCU118Config extends Config(
+  new WithFPGAFrequency(50) ++
+  new WithVCU118Tweaks ++
+  new chipyard.MegaBoomV3NoPrefetchSTTAgeMatrixConfig
+)
+
+class MegaBoomNoPrefetchUSTTVCU118Config extends Config(
+  new WithFPGAFrequency(50) ++
+  new WithVCU118Tweaks ++
+  new chipyard.MegaBoomV3NoPrefetchUSTTConfig
+)
