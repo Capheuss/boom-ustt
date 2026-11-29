@@ -4,7 +4,7 @@ How to run our BOOM configs on an AWS EC2 F2 FPGA (#64). Only the Mega configs r
 
 This guide adapts the FireSim F2 documentation that ships with our Chipyard (`sims/firesim/docs/AWS-EC2-F2-Initial-Setup/` and `sims/firesim/docs/Getting-Started-Guides/AWS-EC2-F2-Getting-Started/`), plus lessons from a separate course project's custom F2 port. Read those docs for anything not covered here.
 
-Status: none of these steps has been run for boom-ustt yet. Commands come from the FireSim 1.22.0 docs and sample configs in this tree. Correct this guide as you go, and post evidence on #64.
+Status: the commands below come from the FireSim 1.22.0 docs and sample configs in this tree. The F2 runs themselves, and any changes to this flow they need, are #64's work; that PR updates this guide with what actually ran. Post evidence on #64.
 
 ## 1. Why FireSim, not a custom port
 
@@ -48,8 +48,9 @@ FireSim's default AWS mode instead launches its own `z1d.2xlarge` build instance
   ssh -i /path/to/<key>.pem ubuntu@<public-dns>
   ```
 - Keep boom-ustt's checkout, builds and results in their own directory on the instance, separate from the Coral project's.
-- **Check before the first build:** FireSim 1.22.0 is tested against the FPGA Developer AMI (Ubuntu) `1.19.2` (`get_f2_ami_name` in `deploy/awstools/awstools.py`). Record the shared instance's AMI version on #64. If it differs, note any setup problems there.
-- **Check before the first build:** the instance's AWS user must be allowed to create AFIs and use an S3 bucket, which the Coral project already relies on.
+- The shared instance is an `m7a.2xlarge` (8 vCPUs, 32 GiB, 10 GiB swap) running FPGA Developer AMI `1.19.2` (Ubuntu 24.04) with Vivado 2025.2. That AMI is the version FireSim 1.22.0 is tested against (`get_f2_ami_name` in `deploy/awstools/awstools.py`). Its 120 GB root disk has about 30 GB free; most of the rest is the Coral project's tools.
+- The instance's AWS CLI is already set up as the team's IAM user, which can create AFIs and write to the team folder of the course S3 bucket (section 8). It can't use SNS, so FireSim's build-notification emails don't work.
+- The AWS account is shared by the whole course, and the team user can see other teams' instances. Name our instance's ID explicitly in every AWS command.
 
 ## 5. Repository on the manager
 
@@ -125,7 +126,7 @@ firesim buildbitstream -r $CY_DIR/sims/firesim-staging/ustt_config_build_recipes
 ```
 
 - **Builds one at a time:** with the `localhost` build farm, builds run on the shared instance one after another, a few hours each. Start them when the Coral project doesn't need the instance, and plan for the five images to take most of a day.
-- **S3 bucket:** the manager creates it (default name `firesim-<aws user>-<region>`). If that name is taken, change it in `deploy/bit-builder-recipes/f2.yaml`.
+- **S3 bucket:** don't let FireSim create one (its default is `firesim-<aws user>-<region>`). Use the course bucket's team folder, as the Coral project does, with boom-ustt's files under `<team prefix>/boom-ustt/`. The bucket and prefix are in `~/.f2_flow.env` on the instance. Keep the bucket name out of this repo. With FireSim's manager, set the name in `deploy/bit-builder-recipes/f2.yaml`.
 - **Outputs:** `deploy/results-build/<build>/` holds `AGFI_INFO` and the Vivado outputs. The manager also prints a `config_hwdb.yaml` entry with the `agfi:` ID. On AWS you never get a bitstream file, only the AGFI.
 - **Records:** add each entry to an hwdb file next to the recipes (for example `ustt_config_hwdb.yaml`), and post the AGFI, config and commit on #64.
 
