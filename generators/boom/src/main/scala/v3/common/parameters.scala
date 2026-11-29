@@ -62,7 +62,7 @@ case class BoomCoreParams(
   enableSTT: Boolean = false,
   enableAgeMatrix: Boolean = false,
   impedeUop: Boolean = false,
-  numImpedeEntries: Int = 8, // [boom-ustt] #8 impede table size (project-docs/impede-uop.md)
+  numImpedeEntries: Int = 4, // [boom-ustt] #8 impede table size; 4 from the #8 sweep (project-docs/impede-uop.md)
   threatModel: String = "spectre",
 
   /* branch prediction */

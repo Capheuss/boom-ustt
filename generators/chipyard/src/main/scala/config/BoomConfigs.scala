@@ -106,11 +106,11 @@ class SmallBoomV3STTImpedeConfig extends Config(
   new SmallBoomV3Config)
 
 class MediumBoomV3STTImpedeConfig extends Config(
-  new boom.v3.common.WithSTTImpedeUop(numEntries = 8) ++
+  new boom.v3.common.WithSTTImpedeUop(numEntries = 4) ++
   new MediumBoomV3Config)
 
 class MediumBoomV3STTImpedeCosimConfig extends Config(
-  new boom.v3.common.WithSTTImpedeUop(numEntries = 8) ++
+  new boom.v3.common.WithSTTImpedeUop(numEntries = 4) ++
   new MediumBoomV3CosimConfig)
 
 class dmiCheckpointingMediumBoomV3Config extends Config(
