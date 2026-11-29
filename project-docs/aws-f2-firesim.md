@@ -1,6 +1,6 @@
 # Running boom-ustt on AWS F2 with FireSim
 
-How to run our BOOM configs on an AWS EC2 F2 FPGA (#64). Only the Mega configs run on F2, with prefetching off (`MegaBoomV3NoPrefetchConfig` and its protected variants, added in #64); Small and Medium stay in Verilator. F2 is used for two things: the Spectre attacks on an FPGA, and cycle counts for benchmarks too long for Verilator. Verification (module tests, riscv-tests, Spike cosim, directed cases, switches-off) stays on Verilator, and hardware cost (#16) stays on the Vivado VCU118 and sky130 flows.
+How to run our BOOM configs on an AWS EC2 F2 FPGA (#64). Only the Mega configs run on F2, with prefetching off (`MegaBoomV3NoPrefetchConfig` and its protected variants, added in #66); Small and Medium stay in Verilator. F2 is used for two things: the Spectre attacks on an FPGA, and cycle counts for benchmarks too long for Verilator. Verification (module tests, riscv-tests, Spike cosim, directed cases, switches-off) stays on Verilator, and hardware cost (#16) stays on the Vivado VCU118 and sky130 flows.
 
 This guide adapts the FireSim F2 documentation that ships with our Chipyard (`sims/firesim/docs/AWS-EC2-F2-Initial-Setup/` and `sims/firesim/docs/Getting-Started-Guides/AWS-EC2-F2-Getting-Started/`), plus lessons from a separate course project's custom F2 port. Read those docs for anything not covered here.
 
@@ -112,7 +112,7 @@ ustt_mega_stt:
 | `ustt_mega_conservative` | `chipyard.MegaBoomV3NoPrefetchConservativeConfig` |
 | `ustt_mega_stt` | `chipyard.MegaBoomV3NoPrefetchSTTConfig` |
 | `ustt_mega_stt_agematrix` | `chipyard.MegaBoomV3NoPrefetchSTTAgeMatrixConfig` |
-| `ustt_mega_ustt` | the Mega µSTT variant (#8, #64) |
+| `ustt_mega_ustt` | the Mega µSTT variant (#8, #66) |
 
 The baseline is `MegaBoomV3NoPrefetchConfig`, not upstream `MegaBoomV3Config`, which has prefetching on. FireSim's sample Mega recipe (`firesim_megaboom_singlecore_no_nic_l2_llc4mb_ddr3`) uses 50 MHz. The protected configs add a little logic, so check each build's timing report. If one config fails timing, lower `fpga_frequency` for **all** of them, not just that one. The target's cycle counts don't depend on the FPGA frequency, but a common setting keeps the builds comparable.
 

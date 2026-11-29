@@ -15,7 +15,7 @@ Sources: `project-docs/midterm-report/` (all sections), issues #1 to #17, #39 an
 
 1. **Goal.** Build STT, then the two µSTT mechanisms (Age Matrix, impede micro-op), into the RTL of SonicBOOM (BOOMv3). µSTT has only run in gem5 on ARM and as a standalone rename circuit, and neither evaluation ran an attack.
 2. **Four configurations**, each behind switches that default to off: Baseline, Conservative, STT, µSTT (section 4).
-3. **Three axes for every reported configuration, all on Mega BOOM with prefetching off (#64):** security (Spectre PoCs) and performance (cycles and IPC), both measured with FireSim on an AWS F2 FPGA (#64), and hardware cost (Vivado 2023.2 on the VCU118 part in #16, plus sky130 ASIC synthesis in #59). Small and Medium are the development and verification configs, in Verilator. A result counts only when all three are reported.
+3. **Three axes for every reported configuration, all on Mega BOOM with prefetching off (#66):** security (Spectre PoCs) and performance (cycles and IPC), both measured with FireSim on an AWS F2 FPGA (#64), and hardware cost (Vivado 2023.2 on the VCU118 part in #16, plus sky130 ASIC synthesis in #59). Small and Medium are the development and verification configs, in Verilator. A result counts only when all three are reported.
 4. **Four tracks, one owner each:** A rename side (Christopher), B issue side (Samir), C security, verification and performance (Vincent), D hardware cost (Kuei Chen).
 5. **Order:** baselines, then the conservative stand-in, then baseline STT, then µSTT. Security is checked before anything is timed.
 6. **Cut line.** If integration runs late, a correct baseline STT with a full evaluation comes before the µSTT mechanisms. The report then says which mechanisms are incomplete.

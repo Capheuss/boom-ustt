@@ -16,7 +16,7 @@ Tasks, owners, status, results and decisions live in the [issues](https://github
 
 A result counts only if it is reported on all three axes:
 
-Reported results use **Mega BOOM with prefetching off** (`MegaBoomV3NoPrefetchConfig` and its protected variants, #64) on all three axes. Small and Medium are the development and verification configs in Verilator.
+Reported results use **Mega BOOM with prefetching off** (`MegaBoomV3NoPrefetchConfig` and its protected variants, #66) on all three axes. Small and Medium are the development and verification configs in Verilator.
 
 - **Security:** the Spectre PoCs (#9) leak on the baseline and do **not** leak on the protected configuration. Reported results are measured on an AWS F2 FPGA with FireSim (#64); Verilator runs the same attacks in the regression (#10).
 - **Performance:** cycles and IPC from FireSim on AWS F2, normalized to the F2 baseline (#64, with #11's benchmarks).
