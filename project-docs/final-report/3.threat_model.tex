@@ -6,7 +6,8 @@
 Our target system is SonicBOOM (BOOMv3)~\cite{Zhao:SonicBOOM:2020}. It is an
 open-source, out-of-order RV64GC core, and we use it inside a Chipyard 1.15.0
 SoC~\cite{Amid:Chipyard:2020}. All programs, including the attacks, run bare-metal. We
-simulate them cycle by cycle from the generated RTL in Verilator. We use the same 
+run them on the generated RTL, cycle by cycle, on an AWS F2 FPGA with
+FireSim~\cite{Karandikar:FireSim:2018}. We use the same 
 attacker model as STT and $\mu$STT~\cite{Yu:STT:2019,Chen:uSTT:2025}, which is the 
 standard Spectre setting~\cite{SpectreBase}. The attacker can watch any covert channel 
 from anywhere a thread can run. The attacker can also make the victim misspeculate, for 

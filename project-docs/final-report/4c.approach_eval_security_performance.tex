@@ -2,7 +2,15 @@
 
 % Issues #9 (C1), #10 (C2), #11 (C3).
 \paragraph{Security and performance}
-Security is tested with the BOOM Spectre proofs of concept, ported to Chipyard 
-bare-metal tests, together with the functional and security checks of 
-Section~\ref{sec:verification}. Performance is measured as cycles and IPC from RTL simulation in Verilator, 
-using CoreMark, Dhrystone, and the riscv-tests benchmarks, and normalized to the baseline.
+Security and performance are measured on the Mega configurations, on an AWS
+F2 FPGA with FireSim~\cite{Karandikar:FireSim:2018}, which runs each
+configuration's RTL cycle by cycle at FPGA speed. Every configuration uses the same FireSim memory
+model and FPGA frequency. Security is tested with the BOOM Spectre proofs of
+concept, ported to Chipyard bare-metal tests: each attack must recover the secret
+on the baseline under FireSim's memory timing before a protected configuration's
+result counts. Verilator is used only for the functional and corner-case
+checks of Section~\ref{sec:verification}, on short programs. Performance is
+measured as cycles and IPC for CoreMark, Dhrystone, the riscv-tests benchmarks
+and longer workloads that are impractical in Verilator, normalized to the
+baseline on the FPGA. FireSim's memory model differs from Verilator's, so cycle
+counts from the two are never compared with each other.

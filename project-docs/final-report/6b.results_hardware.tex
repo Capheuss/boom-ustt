@@ -1,11 +1,11 @@
-% Owner: @erickan2002-del (track D). Only the owner edits this file; send input to them on #40. Hardware cost, uSTT RTL reproduction and Vivado simulation.
+% Owner: @erickan2002-del (track D). Only the owner edits this file; send input to them on #40. Hardware cost and uSTT RTL reproduction.
 
 \subsection{Hardware Cost}
 \label{sec:results_hardware}
 
-\textit{(\#12, \#13, \#16): LUT, FF, BRAM, DSP, WNS and power per configuration on the VCU118 part, with deltas attributed to rename, issue, ROB and LSU.}
+\textit{(\#12, \#16): LUT, FF, BRAM, DSP, WNS and power for each Mega configuration (prefetcher disabled) on the VCU118 part, with deltas against the Mega baseline attributed to rename, issue, ROB and LSU, and the structural check of the netlist.}
 
-\subsection{$\mu$STT RTL Reproduction and Vivado Simulation}
+\subsection{$\mu$STT RTL Reproduction}
 \label{sec:results_ustt_rtl}
 
-\textit{(\#14, \#15): the standalone $\mu$STT circuits at their published and at BOOM's parameters, and the Spectre gadget in xsim on the synthesized design.}
+\textit{(\#14, \#59): the standalone $\mu$STT circuits at their published and at BOOM's parameters, in Vivado and in Genus on SkyWater 130~nm, and our taint table in bypass and Age Matrix modes.}

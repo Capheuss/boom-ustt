@@ -63,13 +63,19 @@ Every measurement therefore compares a protected core with the same baseline.
 
 \subsection{Integration}
 Table~\ref{tab:configs} lists the configurations that combine these pieces.
-Each is a Chipyard configuration in two sizes, Small (one instruction
-dispatched per cycle) and Medium (two), named
-\texttt{SmallBoomV3}\textit{X}\texttt{Config} and
-\texttt{MediumBoomV3}\textit{X}\texttt{Config}; Medium is the primary
-configuration for development and results. Each is measured on all three axes
-(security, performance and hardware cost) against the unmodified Chipyard~1.15.0
-with SonicBOOM, which we froze as the baseline.
+Each is a Chipyard configuration in three sizes. Small (one instruction
+dispatched per cycle) and Medium (two) are used for development and
+verification. The reported results use Mega (four instructions per cycle, two
+memory ports and 128 ROB entries) with its prefetcher disabled, since STT's
+safety argument does not cover the prefetcher. Each Mega configuration is
+measured on all three axes (security, performance and hardware cost) against
+the unmodified Chipyard~1.15.0 with SonicBOOM, which we froze as the baseline,
+at the same Mega size and also with its prefetcher disabled. Security and performance are
+measured on an AWS F2 FPGA with FireSim~\cite{Karandikar:FireSim:2018}, which
+runs the RTL cycle by cycle at FPGA speed, so the attacks and benchmarks run at
+realistic lengths on every configuration. Hardware cost is measured separately,
+with Vivado on the VCU118 part and with ASIC synthesis, because FireSim's own FPGA
+utilization includes its simulation infrastructure.
 
 \begin{table}[t]
   \caption{Configurations evaluated.}

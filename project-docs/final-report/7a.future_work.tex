@@ -1,0 +1,25 @@
+% Owner: @Capheuss. Only the owner edits this file; send input to them on #40. Work left out of scope, and why.
+% Prefetching: #64 (out of scope note), #66 (prefetch-off configs), #7 (LSU audit).
+
+\section{Future Work}
+\label{sec:future_work}
+
+\paragraph{STT with the prefetcher enabled}
+Every Mega configuration we report runs with BOOM's next-line data prefetcher
+disabled, the baseline included. We made this choice for the sake of time. Our STT
+configurations require the prefetcher to be off, and our audit of the
+load/store unit's request paths (Section~\ref{sec:approach}) treats the
+prefetcher as exempt only because it is disabled. The prefetcher sends cache
+requests on its own, from the miss-handling logic rather than through an issue
+slot, so none of the STT gates or assertions sit on its path, and we have not
+checked that every prefetch it sends derives from an access that already passed
+the STT gate. Keeping the prefetcher off in the baseline as
+well means the reported overheads compare configurations that are identical
+except for the STT mechanisms. That isolates their cost, but it does not
+measure what the restriction itself costs against the stock Mega configuration,
+which ships with prefetching on. Two steps would close this gap. The first is
+to extend the audit to the prefetcher, confirming that every prefetch derives from
+an access that already passed the STT gate and adding an assertion on its request
+path, so that the restriction can be lifted. The second is to measure the protected
+configurations against the stock Mega configuration, separating the cost of the
+mechanisms from the cost of disabling prefetching.
