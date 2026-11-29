@@ -22,4 +22,7 @@ result automatically. An attack must leak on the baseline, which shows the
 test itself works, and must fail on every protected configuration. Since the
 conservative stand-in is strictly stronger than STT, it gives a second reference point 
 such that any attack that succeeds against it points to a path that bypasses the issue queue, 
-rather than to a flaw in taint tracking.
+rather than to a flaw in taint tracking. The attacks run both in the Verilator
+regression and on the FPGA. On the FPGA, the STT assertions are synthesized into
+the design, so a transmitter that fires with an unsafe tag stops the run there
+too, over far more cycles than Verilator can simulate.
