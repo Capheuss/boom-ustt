@@ -131,9 +131,21 @@ class MegaBoomV3NoPrefetchSTTAgeMatrixConfig extends Config(
   new boom.v3.common.WithSTTAgeMatrix ++
   new MegaBoomV3NoPrefetchConfig)
 
-// uSTT: Age Matrix and impede table. 16 entries is a placeholder (Medium uses 8; Mega's queues are about twice Medium's); #66 records the choice.
+// uSTT: Age Matrix and impede table. 16 entries is a placeholder until the Mega sweep on F2 (#64) picks the size;
+// #8's Small/Medium sweep chose 4, and Mega's queues are about twice Medium's.
 class MegaBoomV3NoPrefetchUSTTConfig extends Config(
   new boom.v3.common.WithSTTImpedeUop(numEntries = 16) ++
+  new boom.v3.common.WithSTTAgeMatrix ++
+  new MegaBoomV3NoPrefetchConfig)
+
+// [boom-ustt] The other points of the Mega impede-table sweep (#64). The trailing number is the entry count.
+class MegaBoomV3NoPrefetchUSTT4Config extends Config(
+  new boom.v3.common.WithSTTImpedeUop(numEntries = 4) ++
+  new boom.v3.common.WithSTTAgeMatrix ++
+  new MegaBoomV3NoPrefetchConfig)
+
+class MegaBoomV3NoPrefetchUSTT8Config extends Config(
+  new boom.v3.common.WithSTTImpedeUop(numEntries = 8) ++
   new boom.v3.common.WithSTTAgeMatrix ++
   new MegaBoomV3NoPrefetchConfig)
 
