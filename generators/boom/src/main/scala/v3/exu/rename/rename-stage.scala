@@ -338,8 +338,17 @@ class RenameStage(
     // Push back against Decode stage if Rename1 can't proceed.
     io.ren_stalls(w) := (ren2_uops(w).dst_rtype === rtype) && !can_allocate
 
+    // [boom-ustt] #64: with the #8 impede table, dispatch hazards read the taint table, which is
+    // indexed by these bypassed operands. Matching older lanes on fire (ren2_alloc_reqs) then
+    // chains through every lane and misses timing on F2. Dispatch stalls a suffix of the group,
+    // so when lane w fires every valid older lane fires too and the operands are the same; a lane
+    // that doesn't fire discards them. The register update above still matches on fire, since a
+    // held uop must see only the older lanes that actually allocated.
+    val bypass_reqs = if (impedeUop) VecInit((0 until plWidth).map(j =>
+                        ren2_uops(j).ldst_val && ren2_uops(j).dst_rtype === rtype && ren2_valids(j)))
+                      else ren2_alloc_reqs
     val bypassed_uop = Wire(new MicroOp)
-    if (w > 0) bypassed_uop := BypassAllocations(ren2_uops(w), ren2_uops.slice(0,w), ren2_alloc_reqs.slice(0,w))
+    if (w > 0) bypassed_uop := BypassAllocations(ren2_uops(w), ren2_uops.slice(0,w), bypass_reqs.slice(0,w))
     else       bypassed_uop := ren2_uops(w)
 
     io.ren2_uops(w) := GetNewUopAndBrMask(bypassed_uop, io.brupdate)
