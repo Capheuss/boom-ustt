@@ -12,6 +12,8 @@ result counts. Verilator is used only for the functional and corner-case
 checks of Section~\ref{sec:verification}, on short programs. Performance is
 measured as cycles and IPC for CoreMark, Dhrystone, the riscv-tests benchmarks
 and the Embench-IoT suite~\cite{Embench}, scaled up to longer runs than
-Verilator allows, normalized to the
+Verilator allows. The GAP Benchmark Suite's graph kernels~\cite{Beamer:GAP:2015}
+run under Linux; their dependent loads stress STT the way pointer-chasing
+SPEC workloads do. All are normalized to the
 baseline on the FPGA. FireSim's memory model differs from Verilator's, so cycle
 counts from the two are never compared with each other.
