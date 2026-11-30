@@ -843,6 +843,7 @@ class BoomCore()(implicit p: Parameters) extends BoomModule
     for (w <- 0 until coreWidth) {
       val uop  = dis_uops(w)
       val lane = t.io.lanes(w)
+      lane.valid      := dis_valids(w)
       lane.fire       := dis_fire(w)
       lane.rob_idx    := uop.rob_idx
       lane.is_root    := uop.uses_ldq || uop.is_amo
@@ -866,7 +867,7 @@ class BoomCore()(implicit p: Parameters) extends BoomModule
   }
 
   // [boom-ustt] Impede allocation (#8). Uops with an exception never enter an issue queue, so they
-  // take no entry. A lane's tag depends only on older lanes firing, so the hazard has no loop.
+  // take no entry. A lane's tag doesn't depend on any lane firing, so the hazard has no loop.
   stt_impede.foreach { t =>
     for (w <- 0 until coreWidth) {
       val uop  = dis_uops(w)

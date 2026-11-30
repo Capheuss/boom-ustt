@@ -146,6 +146,7 @@ class STTAgeMatrixSpec extends AnyFunSpec
         case Some(Lane(op, prs, prs3, pdst, ldstVal)) =>
           val s1 = op.srcs.lift(0).getOrElse(Src(X, 0))
           val s2 = op.srcs.lift(1).getOrElse(Src(X, 0))
+          l.valid.poke(true.B)
           l.fire.poke(fire.B)
           l.is_root.poke(op.root.B)
           l.lrs1_rtype.poke(s1.rtype.U); l.lrs1.poke(s1.arch.U); l.prs1.poke(prs.lift(0).getOrElse(0).U)
@@ -156,6 +157,7 @@ class STTAgeMatrixSpec extends AnyFunSpec
           l.pdst.poke(pdst.U)
         case None =>
           // Empty lane: arbitrary contents must not matter.
+          l.valid.poke(false.B)
           l.fire.poke(false.B)
           l.is_root.poke(rng.nextBoolean().B)
           l.lrs1_rtype.poke(rng.nextInt(4).U); l.lrs1.poke(rng.nextInt(32).U); l.prs1.poke(rng.nextInt(numInt).U)

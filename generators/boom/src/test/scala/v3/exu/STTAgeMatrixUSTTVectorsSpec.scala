@@ -102,7 +102,7 @@ class STTAgeMatrixUSTTVectorsSpec extends AnyFunSpec
       def lane(w: Int, fire: Boolean, root: Boolean, rob: Int, prs1: Int, prs2: Int, pdst: Int,
                lrs1: Int = 1, lrs2: Int = 1, srcs: Boolean = true): Unit = {
         val l = c.io.lanes(w)
-        l.fire.poke(fire.B); l.is_root.poke(root.B); l.rob_idx.poke(rob.U)
+        l.valid.poke(fire.B); l.fire.poke(fire.B); l.is_root.poke(root.B); l.rob_idx.poke(rob.U)
         // uSTT architectural register r is our r + 1, so none is mistaken for x0.
         l.lrs1_rtype.poke((if (srcs) 0 else 2).U); l.lrs1.poke(lrs1.U); l.prs1.poke(prs1.U)
         l.lrs2_rtype.poke((if (srcs) 0 else 2).U); l.lrs2.poke(lrs2.U); l.prs2.poke(prs2.U)
