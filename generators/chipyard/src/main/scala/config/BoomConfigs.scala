@@ -113,6 +113,53 @@ class MediumBoomV3STTImpedeCosimConfig extends Config(
   new boom.v3.common.WithSTTImpedeUop(numEntries = 4) ++
   new MediumBoomV3CosimConfig)
 
+// [boom-ustt] Mega with prefetching off: the reported-results configs (#66, decided on #2).
+// The NoPrefetch prefix makes scripts/ustt-regress.sh pair each protected config with this baseline.
+class MegaBoomV3NoPrefetchConfig extends Config(
+  new boom.v3.common.WithNoBoomPrefetching ++
+  new MegaBoomV3Config)
+
+class MegaBoomV3NoPrefetchConservativeConfig extends Config(
+  new boom.v3.common.WithConservativeSTT ++
+  new MegaBoomV3NoPrefetchConfig)
+
+class MegaBoomV3NoPrefetchSTTConfig extends Config(
+  new boom.v3.common.WithSTT ++
+  new MegaBoomV3NoPrefetchConfig)
+
+class MegaBoomV3NoPrefetchSTTAgeMatrixConfig extends Config(
+  new boom.v3.common.WithSTTAgeMatrix ++
+  new MegaBoomV3NoPrefetchConfig)
+
+// uSTT: Age Matrix and impede table. 16 entries is a placeholder (Medium uses 4, from the #8 sweep; Mega's queues are about
+// twice Medium's) until the #64 F2 sweep sets it.
+class MegaBoomV3NoPrefetchUSTTConfig extends Config(
+  new boom.v3.common.WithSTTImpedeUop(numEntries = 16) ++
+  new boom.v3.common.WithSTTAgeMatrix ++
+  new MegaBoomV3NoPrefetchConfig)
+
+class MegaBoomV3NoPrefetchCosimConfig extends Config(
+  new chipyard.harness.WithCospike ++
+  new chipyard.config.WithTraceIO ++
+  new MegaBoomV3NoPrefetchConfig)
+
+class MegaBoomV3NoPrefetchSTTCosimConfig extends Config(
+  new boom.v3.common.WithSTT ++
+  new MegaBoomV3NoPrefetchCosimConfig)
+
+class MegaBoomV3NoPrefetchConservativeCosimConfig extends Config(
+  new boom.v3.common.WithConservativeSTT ++
+  new MegaBoomV3NoPrefetchCosimConfig)
+
+class MegaBoomV3NoPrefetchSTTAgeMatrixCosimConfig extends Config(
+  new boom.v3.common.WithSTTAgeMatrix ++
+  new MegaBoomV3NoPrefetchCosimConfig)
+
+class MegaBoomV3NoPrefetchUSTTCosimConfig extends Config(
+  new boom.v3.common.WithSTTImpedeUop(numEntries = 16) ++
+  new boom.v3.common.WithSTTAgeMatrix ++
+  new MegaBoomV3NoPrefetchCosimConfig)
+
 class dmiCheckpointingMediumBoomV3Config extends Config(
   new chipyard.config.WithNPMPs(0) ++                            // remove PMPs (reduce non-core arch state)
   new chipyard.harness.WithSerialTLTiedOff ++                    // don't attach anything to serial-tl

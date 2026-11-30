@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Regression for one BOOM config: build, riscv-tests, Spectre attacks, Spike cosim, switches-off Verilog diff. Local only (Verilator builds are too heavy for CI). Run one config at a time: concurrent runs fight over the sbt lock.
+# With FUNCTIONAL_ONLY=1 it runs only the functional checks (build, riscv-tests ISA, cosim, switches-off) and marks the benchmark and attack stages N/A: those run on F2 (#64, AGENTS.md section 4).
 #
 #   scripts/ustt-regress.sh SmallBoomV3Config
 #   scripts/ustt-regress.sh MediumBoomV3STTConfig
+#   FUNCTIONAL_ONLY=1 scripts/ustt-regress.sh MegaBoomV3NoPrefetchSTTConfig
 #   scripts/ustt-regress.sh --selftest      # check the verdict/exit/config-name logic only
 #
 # Env: JOBS                                            make -j (default 16)
 #      T_BUILD T_ASM T_BMARK T_ATTACK T_COSIM T_DIFF   per-stage timeout, s
+#      FUNCTIONAL_ONLY  1: skip the benchmark and attack stages (N/A), which run on F2
 #      BASELINE_REF  baseline-v0 reference for the switches-off diff (default logs/ref, recorded once with scripts/rtl/switches-off.sh --save-ref; see scripts/rtl/README.md)
 #
 # Exit: 0 all PASS (or N/A), 1 any FAIL (timeout included), 3 nothing failed but a stage was SKIPped. A skip is never a pass.
@@ -60,7 +63,10 @@ if [ "${1:-}" = --selftest ]; then
             SmallBoomV3STTAgeMatrixConfig=NO_LEAK:SmallBoomV3Config \
             MediumBoomV3STTImpedeConfig=NO_LEAK:MediumBoomV3Config \
             MediumBoomV3USTTConfig=NO_LEAK:MediumBoomV3Config \
-            MediumBoomV3ConservativeConfig=NO_LEAK:MediumBoomV3Config; do
+            MediumBoomV3ConservativeConfig=NO_LEAK:MediumBoomV3Config \
+            MegaBoomV3NoPrefetchConfig=LEAK:MegaBoomV3NoPrefetchConfig \
+            MegaBoomV3NoPrefetchSTTConfig=NO_LEAK:MegaBoomV3NoPrefetchConfig \
+            MegaBoomV3NoPrefetchUSTTConfig=NO_LEAK:MegaBoomV3NoPrefetchConfig; do
     got=$(classify "${kv%=*}"); want=${kv#*=}; want=${want/:/ }
     [ "$got" = "$want" ] || { echo "selftest: classify ${kv%=*} is '$got', want '$want'"; exit 1; }
   done
@@ -92,21 +98,29 @@ logdir=$root/logs/regress/$config-$(date +%Y%m%d-%H%M%S)
 mkdir -p "$logdir"
 simdir=$root/sims/verilator
 jobs=${JOBS:-16}
+functional_only=${FUNCTIONAL_ONLY:-0}
+case $functional_only in 0|1) ;; *) echo "FUNCTIONAL_ONLY must be 0 or 1, got '$functional_only'" >&2; exit 2 ;; esac
 
 read -r want_attack twin < <(classify "$config")
 
 stage build "${T_BUILD:-5400}" - make -C "$simdir" CONFIG="$config" -j"$jobs"
+f2_stages="riscv-bmark attack-v1 attack-v2 attack-rsb"
 if [ "$(status_of build)" != PASS ]; then
-  for s in riscv-asm riscv-bmark attack-v1 attack-v2 attack-rsb cosim; do add "$s" FAIL 0 "build failed"; done
+  if [ "$functional_only" = 1 ]; then failed="riscv-asm cosim"; else failed="riscv-asm $f2_stages cosim"; fi
+  for s in $failed; do add "$s" FAIL 0 "build failed"; done
 else
   stage riscv-asm "${T_ASM:-3600}" - make -C "$simdir" CONFIG="$config" -j"$jobs" run-asm-tests-fast
-  stage riscv-bmark "${T_BMARK:-3600}" - make -C "$simdir" CONFIG="$config" -j"$jobs" run-bmark-tests-fast
-  # Each attack is one single-threaded Verilator process; run them together.
-  for a in v1 v2 rsb; do
-    stage "attack-$a" "$(( ${T_ATTACK:-5400} + 600 ))" "$want_attack" \
-      env TIMEOUT="${T_ATTACK:-5400}" "$root/tests/spectre/run.sh" "$config" "$a" &
-  done
-  wait
+  if [ "$functional_only" = 1 ]; then
+    for s in $f2_stages; do add "$s" N/A 0 "FUNCTIONAL_ONLY: runs on F2 (#64)"; done
+  else
+    stage riscv-bmark "${T_BMARK:-3600}" - make -C "$simdir" CONFIG="$config" -j"$jobs" run-bmark-tests-fast
+    # Each attack is one single-threaded Verilator process; run them together.
+    for a in v1 v2 rsb; do
+      stage "attack-$a" "$(( ${T_ATTACK:-5400} + 600 ))" "$want_attack" \
+        env TIMEOUT="${T_ATTACK:-5400}" "$root/tests/spectre/run.sh" "$config" "$a" &
+    done
+    wait
+  fi
 fi
 
 # Cosim variant: <X>Config -> <X>CosimConfig. PLAN section 6 runs cosim on Medium only; elsewhere a missing variant is a gap, not N/A.
@@ -130,7 +144,7 @@ else
     - "$simdir" "$twin" "$root" "$ref"
 fi
 
-echo "config $config, start commit $commit, logs $logdir"
+echo "config $config, start commit $commit, logs $logdir${functional_only:+$( [ "$functional_only" = 1 ] && echo ", FUNCTIONAL_ONLY")}"
 summary; rc=$?
 echo "total wall: ${SECONDS}s"
 exit "$rc"

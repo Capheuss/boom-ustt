@@ -125,11 +125,19 @@ elif case_id == '2':
     for ep in eps:
         print(f"T held {ep['holds']} cycles from {ep['first']} to {ep['last']}, issued: {ep['issued']}")
     print(f"B issued at {[e['cycle'] for e in br if e['kind'] == 'issue']}")
-    # The training calls run T on the correct path; the last stay is the mispredicted call.
-    last = eps[-1] if eps else None
-    need(len(eps) >= 2 and all(e['issued'] for e in eps[:-1]), 'training calls: T issued on the correct path')
-    need(last is not None and last['holds'] > 0, 'wrong-path T was ready and held')
-    need(last is not None and not last['issued'], 'wrong-path T never issued')
+    # Split T's stays at the last training call's B: stays before it are training calls (T
+    # runs on the correct path), stays after it belong to the mispredicted call. Taking the
+    # last stay instead is wrong when the wrong-path T never gets ready (then the last stay
+    # is a training call).
+    br_issues = sorted(e['cycle'] for e in br if e['kind'] == 'issue')
+    train_end = br_issues[-2] if len(br_issues) >= 2 else None
+    train = [e for e in eps if train_end is not None and e['first'] <= train_end]
+    wrong = [e for e in eps if train_end is not None and e['first'] > train_end]
+    last = wrong[-1] if wrong else None
+    need(len(train) >= 2 and all(e['issued'] for e in train), 'training calls: T issued on the correct path')
+    need(any(e['holds'] > 0 for e in wrong), 'wrong-path T was ready and held')
+    need(not any(e['issued'] for e in wrong), 'wrong-path T never issued')
+    fields['wrong_path_stays'] = len(wrong)
     if probe is not None:
         p, cold, hot = int(probe['probe']), int(probe['cold']), int(probe['hot'])
         # The reference line nothing touched must miss, or the eviction failed and the probe

@@ -97,6 +97,9 @@ stt_case1:
 # trains B not taken (T runs and reads probe line tbl[2] = 0), then calls it once with B
 # taken, so R and T run only on the wrong path, where T would read probe line tbl[1] = 3.
 # Returns 1000 + T's value on the fall-through path and 7 when B is taken.
+# B waits on eight divides (about 500 cycles), so that on the wrong path R's cache miss after
+# the eviction returns, and T becomes ready, before B resolves. Three were enough on Medium
+# but not on Mega, where the miss takes longer than 189 cycles.
   .globl stt_case2
 stt_case2:
   mv   a2, a0                 # taken flag
@@ -104,7 +107,7 @@ stt_case2:
   PROLOGUE
   la   s2, stt_probe
   .balign 64
-  SLOW 3, a4
+  SLOW 8, a4
   add  a4, a4, a2             # B is taken iff the flag is set
   .globl stt_c2_br
 stt_c2_br:      bnez a4, 2f

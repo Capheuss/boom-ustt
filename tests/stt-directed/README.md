@@ -12,7 +12,7 @@ Under STT, T is ready as soon as R returns, but it must wait until B resolves.
 | Case | What it covers |
 | --- | --- |
 | `1` | B and R in one dispatch group (one ROB row), followed by T. This is the raw dispatch-cycle tag. Four copies shift B by 0 to 3 slots, so at least one of them puts B and R in the same row. |
-| `2` | B mispredicted while T waits under it. The driver trains B not taken 8 times, reads 256 KB of DRAM to evict the D-cache, then calls the case once with B taken. R and T then run only on the wrong path, where T would read probe line 3. |
+| `2` | B mispredicted while T waits under it. The driver trains B not taken 8 times, reads 256 KB of DRAM to evict the D-cache, then calls the case once with B taken. R and T then run only on the wrong path, where T would read probe line 3. B waits on eight divides (about 500 cycles), so R's post-eviction miss returns and the wrong-path T is ready before B resolves, on Mega as well as Medium. The checker splits T's stays at the last training call's branch. |
 | `3a` | Exception while T waits: a misaligned store X, older than B (mcause 6). |
 | `3b` | Exception while T waits: a misaligned load X, older than B (mcause 4). |
 | `4` | Branch-tag reuse: after T come 40 short loop branches. They resolve at once and free their tags (Medium has 12), so tags get reused while B is still unresolved. |

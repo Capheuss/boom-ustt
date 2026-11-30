@@ -187,17 +187,22 @@ class STTTaintTable(
     }
 
     (0 until plWidth).map { w =>
+      // Only this lane's and older lanes' slots can be in its tree. Leaving younger lanes' slots
+      // out of the selection, rather than masking them with false.B, keeps a lane's tag from
+      // depending structurally on younger lanes; with the #8 impede table that would close a
+      // combinational loop through the dispatch hazards.
+      val in_scope = (0 until n).filter(s => all_slots(s).lane <= w)
       // Table tags in this lane's tree: unbypassed sources of reached non-root lanes.
-      val sel = all_slots.map { s =>
-        val lane_in_tree = if (s.lane == w) true.B
-                           else if (s.lane > w) false.B
-                           else reach(w)(s.lane) && !io.lanes(s.lane).is_root
-        WireInit(lane_in_tree && !s.bypassed)
-      }
-      val chosen = (0 until n).map(s => WireInit(sel(s) && !(0 until n).map(t => sel(t) && younger(s)(t)).reduce(_||_)))
+      val sel = in_scope.map { s =>
+        val slot = all_slots(s)
+        val lane_in_tree = if (slot.lane == w) true.B
+                           else reach(w)(slot.lane) && !io.lanes(slot.lane).is_root
+        s -> WireInit(lane_in_tree && !slot.bypassed)
+      }.toMap
+      val chosen = in_scope.map(s => s -> WireInit(sel(s) && !in_scope.map(t => sel(t) && younger(s)(t)).reduce(_||_))).toMap
       val age_tag = Wire(tagType)
-      age_tag.valid := (0 until n).map(s => chosen(s) && all_slots(s).table_tag.valid).reduce(_||_)
-      age_tag.bits  := (0 until n).map(s => Mux(chosen(s), all_slots(s).table_tag.bits, 0.U)).reduce(_|_)
+      age_tag.valid := in_scope.map(s => chosen(s) && all_slots(s).table_tag.valid).reduce(_||_)
+      age_tag.bits  := in_scope.map(s => Mux(chosen(s), all_slots(s).table_tag.bits, 0.U)).reduce(_|_)
 
       // Same-group roots reached by this lane (a root ends a path, so only the nearest count).
       val roots = (0 until w).map(j => reach(w)(j) && io.lanes(j).is_root)
