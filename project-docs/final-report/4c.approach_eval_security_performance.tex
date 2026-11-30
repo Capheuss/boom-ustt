@@ -11,6 +11,7 @@ on the baseline under FireSim's memory timing before a protected configuration's
 result counts. Verilator is used only for the functional and corner-case
 checks of Section~\ref{sec:verification}, on short programs. Performance is
 measured as cycles and IPC for CoreMark, Dhrystone, the riscv-tests benchmarks
-and longer workloads that are impractical in Verilator, normalized to the
+and the ten SPECrate~2017 Integer benchmarks under Linux, with SPEC's test
+inputs~\cite{SPEC:CPU2017}, normalized to the
 baseline on the FPGA. FireSim's memory model differs from Verilator's, so cycle
 counts from the two are never compared with each other.
