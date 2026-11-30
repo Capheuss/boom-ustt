@@ -8,17 +8,23 @@
 # to the course bucket's team folder, submit create-fpga-image, keep the reports,
 # then prune the checkpoints. Stops the chain at the first failure.
 #
-#   build-afis.sh [--shutdown] <ChipyardConfig>...
+#   build-afis.sh [--shutdown] <ChipyardConfig>[@<option>,...]...
 #
 # --shutdown: power off when done (or on failure). The instance's
 # shutdown behaviour is "stop", so this stops it rather than terminating it.
+# Per-config options, for an image that missed timing (Vivado reproduces the
+# same placement from the same inputs, so a plain rebuild misses again):
+#   place=<directive>  placement directive instead of the HDK's SSI_SpreadLogic_high
+#   postroute          one more phys_opt_design (AggressiveExplore) after routing,
+#                      which the HDK's build_level_1_cl.tcl doesn't run
+# e.g. MegaBoomV3NoPrefetchConfig@place=Explore,postroute
 # Needs ~/.f2_flow.env with F2_S3_BUCKET and F2_S3_PREFIX; the bucket name stays
 # out of this repo.
 
 set -u
 shutdown=0
 if [ "${1:-}" = --shutdown ]; then shutdown=1; shift; fi
-[ $# -gt 0 ] || { sed -n '2,17p' "$0"; exit 2; }
+[ $# -gt 0 ] || { sed -n '2,23p' "$0"; exit 2; }
 
 top=$(cd "$(dirname "$0")" && pwd)
 awsfpga=$top/aws-fpga-firesim-f2
@@ -62,7 +68,17 @@ git -C "$awsfpga" rev-parse --git-dir >/dev/null 2>&1 \
 aws s3 rm "s3://$F2_S3_BUCKET/$prefix/status/rc" >/dev/null 2>&1
 say "start commit=$commit configs=[$*] base_platform=$F2_BASE_PLATFORM_CONFIG freq=${FREQ}MHz strategy=$STRATEGY $(vivado -version | head -1)"
 
-for C in "$@"; do
+for spec in "$@"; do
+  C=${spec%%@*}
+  opts=; [ "$spec" != "$C" ] && opts=${spec#*@}
+  place=; postroute=0
+  for o in ${opts//,/ }; do
+    case $o in
+      place=?*) place=${o#place=} ;;
+      postroute) postroute=1 ;;
+      *) say "$C: unknown option $o"; finish 1 ;;
+    esac
+  done
   P=$(platform_config "$C")
   q=f2-firesim-FireSim-WithDefaultFireSimBridges_WithFireSimTestChipConfigTweaks_chipyard.$C-$P
   cl=$designs/cl_$q
@@ -81,8 +97,21 @@ for C in "$@"; do
   mon=$!
 
   s=$(date +%s)
-  say "$C: vivado start commit=$img_commit platform=$P"
+  say "$C: vivado start commit=$img_commit platform=$P place=${place:-default} postroute=$postroute"
   cp -f "$awsfpga/../build-bitstream.sh" "$cl/"
+  # The options patch this image's own copies of the scripts, from a saved original,
+  # so a rerun without them builds as the HDK does.
+  if [ -n "$place" ]; then
+    sed -i "s|^\(\./aws_build_dcp_from_cl\.py .*\)$|\1 --place $place|" "$cl/build-bitstream.sh"
+    grep -q -- "--place $place" "$cl/build-bitstream.sh" || { say "$C: could not set the placement directive"; finish 1; }
+  fi
+  l1=$cl/build/scripts/build_level_1_cl.tcl
+  [ -f "$l1.orig" ] || cp "$l1" "$l1.orig"
+  cp -f "$l1.orig" "$l1"
+  if [ $postroute = 1 ]; then
+    sed -i '/^route_design -directive/a phys_opt_design -directive AggressiveExplore' "$l1"
+    grep -q '^phys_opt_design -directive AggressiveExplore$' "$l1" || { say "$C: could not add the post-route phys_opt"; finish 1; }
+  fi
   "$cl/build-bitstream.sh" --cl_dir "$cl" --frequency $FREQ --strategy $STRATEGY > "$out/vivado.log" 2>&1
   rc=$?
   kill $mon 2>/dev/null
@@ -99,7 +128,7 @@ for C in "$@"; do
   aws s3 cp "$tar" "s3://$F2_S3_BUCKET/$key" >/dev/null 2>>"$log" || { say "$C: upload FAILED"; finish 1; }
   aws ec2 create-fpga-image --region us-east-1 \
     --name "ustt-$C" \
-    --description "boom-ustt $img_commit chipyard.$C $P ${FREQ}MHz $STRATEGY" \
+    --description "boom-ustt $img_commit chipyard.$C $P ${FREQ}MHz $STRATEGY${opts:+ $opts}" \
     --input-storage-location "Bucket=$F2_S3_BUCKET,Key=$key" \
     --logs-storage-location "Bucket=$F2_S3_BUCKET,Key=$prefix/afi-logs/" \
     > "$out/create-fpga-image.json" 2>>"$log" || { say "$C: create-fpga-image FAILED"; finish 1; }
