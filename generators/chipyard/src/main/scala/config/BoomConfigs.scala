@@ -131,8 +131,9 @@ class MegaBoomV3NoPrefetchSTTAgeMatrixConfig extends Config(
   new boom.v3.common.WithSTTAgeMatrix ++
   new MegaBoomV3NoPrefetchConfig)
 
-// uSTT: Age Matrix and impede table, 4 entries as #8's Small/Medium sweep chose. The Mega sweep on F2 (#64) runs
-// USTT4 and USTT8 to confirm it; the 16-entry point was dropped. Same RTL as MegaBoomV3NoPrefetchUSTT4Config.
+// uSTT: Age Matrix and impede table, 4 entries as #8's Small/Medium sweep chose. The Mega sweep on F2 (#64) confirmed
+// it: 8 entries cut the impede-full stalls but ran slower (geomean 1.180 vs 1.160 of the baseline's cycles). The
+// 16-entry point was dropped. Same RTL as MegaBoomV3NoPrefetchUSTT4Config, so it uses USTT4's AGFI.
 class MegaBoomV3NoPrefetchUSTTConfig extends Config(
   new boom.v3.common.WithSTTImpedeUop(numEntries = 4) ++
   new boom.v3.common.WithSTTAgeMatrix ++
