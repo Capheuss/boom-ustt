@@ -42,7 +42,7 @@ stage() {
 # classify CONFIG -> "<want-attack-verdict> <twin>"
 classify() {
   local twin
-  twin=$(printf '%s\n' "$1" | sed -E 's/(USTT|STTAgeMatrix|STTImpede|STT|Conservative)Config$/Config/')
+  twin=$(printf '%s\n' "$1" | sed -E 's/(USTT[0-9]*|STTAgeMatrix|STTImpede|STT|Conservative)Config$/Config/')
   if [ "$twin" != "$1" ]; then echo "NO_LEAK $twin"; else echo "LEAK $twin"; fi
 }
 
@@ -66,7 +66,8 @@ if [ "${1:-}" = --selftest ]; then
             MediumBoomV3ConservativeConfig=NO_LEAK:MediumBoomV3Config \
             MegaBoomV3NoPrefetchConfig=LEAK:MegaBoomV3NoPrefetchConfig \
             MegaBoomV3NoPrefetchSTTConfig=NO_LEAK:MegaBoomV3NoPrefetchConfig \
-            MegaBoomV3NoPrefetchUSTTConfig=NO_LEAK:MegaBoomV3NoPrefetchConfig; do
+            MegaBoomV3NoPrefetchUSTTConfig=NO_LEAK:MegaBoomV3NoPrefetchConfig \
+            MegaBoomV3NoPrefetchUSTT8Config=NO_LEAK:MegaBoomV3NoPrefetchConfig; do
     got=$(classify "${kv%=*}"); want=${kv#*=}; want=${want/:/ }
     [ "$got" = "$want" ] || { echo "selftest: classify ${kv%=*} is '$got', want '$want'"; exit 1; }
   done
