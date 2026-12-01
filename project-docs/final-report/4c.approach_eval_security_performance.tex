@@ -13,8 +13,9 @@ checks of Section~\ref{sec:verification}, on short programs. Performance is
 measured as cycles and IPC for CoreMark, Dhrystone, the riscv-tests benchmarks
 and the Embench-IoT suite~\cite{Embench}, scaled up to longer runs than
 Verilator allows. The ten SPEC CPU2017 integer rate
-benchmarks~\cite{SPEC:CPU2017} run under Linux, so they can be compared
-directly with $\mu$STT's gem5 results on the same programs. These runs use
+benchmarks~\cite{SPEC:CPU2017} run under Linux, so they can be compared with
+$\mu$STT's gem5 results on the same programs (Section~\ref{sec:results_comparison}
+lists the differences). These runs use
 SPEC's test inputs and our own compiler flags, so they are not SPEC-compliant:
 the SPEC numbers here are estimates for research use, not SPEC results, and are
 not comparable with published SPEC scores. All are normalized to the
