@@ -48,7 +48,10 @@ VIVADO_SETTINGS=${VIVADO_SETTINGS:-$(ls -d /opt/Xilinx/20*/Vivado/settings64.sh 
 if [ -n "$VIVADO_SETTINGS" ]; then set +u; source "$VIVADO_SETTINGS"; set -u; fi
 say() { echo "$(date '+%F %T') $*" | tee -a "$log"; }
 
+mon=
 finish() {
+  # Stop the memory sampler too: a failure between its start and Vivado's end would leave it running.
+  [ -n "$mon" ] && kill "$mon" 2>/dev/null
   say "chain finished rc=$1"
   # Publish the log so a watcher off the instance can report the result once it stops.
   echo "$1" > "$results/rc"
@@ -114,7 +117,7 @@ for spec in "$@"; do
   fi
   "$cl/build-bitstream.sh" --cl_dir "$cl" --frequency $FREQ --strategy $STRATEGY > "$out/vivado.log" 2>&1
   rc=$?
-  kill $mon 2>/dev/null
+  kill $mon 2>/dev/null; mon=
   say "$C: vivado exit=$rc wall=$(( $(date +%s) - s ))s $(tail -1 "$out/memory.log")"
 
   # Keep the reports whatever happened.

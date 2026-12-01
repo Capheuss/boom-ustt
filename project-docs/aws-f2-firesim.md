@@ -128,7 +128,7 @@ ustt_mega_stt:
 | `ustt_mega_conservative` | `chipyard.MegaBoomV3NoPrefetchConservativeConfig` |
 | `ustt_mega_stt` | `chipyard.MegaBoomV3NoPrefetchSTTConfig` |
 | `ustt_mega_stt_agematrix` | `chipyard.MegaBoomV3NoPrefetchSTTAgeMatrixConfig` |
-| `ustt_mega_ustt` | `chipyard.MegaBoomV3NoPrefetchUSTTConfig` (16 impede entries, a placeholder) |
+| `ustt_mega_ustt` | `chipyard.MegaBoomV3NoPrefetchUSTTConfig` (4 impede entries, set by the sweep; the same RTL as USTT4, so it uses USTT4's image) |
 | `ustt_mega_ustt4`, `ustt_mega_ustt8` | `chipyard.MegaBoomV3NoPrefetchUSTT4Config`, `…USTT8Config`: the rest of the impede-table sweep |
 
 The baseline is `MegaBoomV3NoPrefetchConfig`, not upstream `MegaBoomV3Config`, which has prefetching on. FireSim's sample Mega recipe (`firesim_megaboom_singlecore_no_nic_l2_llc4mb_ddr3`) uses 50 MHz. The protected configs add a little logic, so check each build's timing report. If one config fails timing, lower `fpga_frequency` for **all** of them, not just that one. The target's cycle counts don't depend on the FPGA frequency, but a common setting keeps the builds comparable.
