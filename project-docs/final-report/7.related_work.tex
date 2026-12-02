@@ -2,78 +2,60 @@
 \label{sec:related_work}
 
 % Owner: @erickan2002-del. Only the owner edits this file; send input to them on #40.
-% Carries over to the final report.
 
 \paragraph{Speculative taint tracking.}
 Yu et al.~\cite{Yu:STT:2019} propose Speculative Taint
-Tracking (STT), which tracks data obtained through
-speculative execution and delays instructions that could
-transmit that data through microarchitectural channels.
-Rather than stopping all speculative execution, STT
-restricts potentially leaking uses of speculative data.
-Our project adopts STT as the baseline protection and
-evaluates its implementation in SonicBOOM.
+Tracking (STT), which tracks data obtained through speculative
+execution and delays instructions that could transmit that data
+through microarchitectural channels. STT restricts potentially
+leaking uses of speculative data while allowing other execution
+to proceed. We implement STT as the protected reference against
+which we evaluate the Age Matrix and impede-table mechanisms.
 
 \paragraph{Microarchitectural improvements to STT.}
-Chen et al.~\cite{Chen:uSTT:2025} reduce two implementation
-costs of STT, rename delay and the hardware that delays
-transmitters, with an Age Matrix and an impede micro-op.
-Neither mechanism has been built into a complete core.
-The Age Matrix was synthesized only as a standalone Verilog
-rename stage, where at a rename width of 8 it removes 85\%
-of STT's logic delay overhead at 36\% more area. The impede
-micro-op exists only in gem5 on AArch64, where $\mu$STT has
-a 21\% overhead over an insecure baseline on SPEC CPU2017,
-compared with 16\% for STT. Neither evaluation runs any
-attacks.
-Our project aims to integrate both mechanisms into the
-SonicBOOM RTL and evaluate their combined effects on
-correctness, attack resistance, performance, and hardware
-cost.
+Chen et al.~\cite{Chen:uSTT:2025} target two implementation
+costs of STT: rename-stage delay and the hardware used to delay
+transmitters. Their Age Matrix reorganizes taint propagation,
+while the impede micro-op centralizes transmitter waiting.
+The paper evaluates the Age Matrix with standalone Verilog
+synthesis and the impede mechanism with gem5 on AArch64.
+For the eight-wide rename circuit, it reports removal of 85\%
+of STT's extra logic delay at a 36\% area increase.
+Our work integrates these mechanisms into SonicBOOM RTL and
+measures both complete-system FPGA cost and standalone circuit
+cost. Section~\ref{sec:results_ustt_rtl} distinguishes our
+reproduction results from the published percentages.
 
 \paragraph{Taint tracking in SonicBOOM.}
-Sabbagh et al.~\cite{sabbagh2021secure} implement a
-taint-tracking defense, SSE-RV, in SonicBOOM and prototype
-it on a Kintex-7 FPGA running Linux. Instead of STT's
-per-register root of taint, it reuses BOOM's existing ROB
-pointers so that when a speculative load has a tainted address, it
-fences data-cache refills for every load in the load queue
-and stalls dispatch until the speculation resolves. It
-blocks Spectre v1, v2 and v5 with under 0.5\% more gates and
-1.7\% more power, but runs CoreMark 3.5$\times$ slower than
-the unprotected core. In $\mu$STT's gem5 evaluation, a model
-of this scheme costs 32\%, against 16\% for
-STT~\cite{Chen:uSTT:2025}. We instead implement STT's
-per-instruction delay, which leaves instructions that do
-not depend on tainted data free to execute.
+Sabbagh et al.~\cite{sabbagh2021secure} implement SSE-RV,
+a taint-tracking defense in SonicBOOM, and prototype it on a
+Kintex-7 FPGA running Linux. Its defense controls data-cache
+refills and dispatch when a speculative load has a tainted
+address. This provides a related RTL implementation with a
+different blocking policy. Our implementation follows STT's
+per-instruction dependency tracking and transmitter delay.
+We report the cost of that policy and its Age Matrix and impede
+extensions, rather than treating measurements from different
+platforms and workloads as directly comparable.
 
 \paragraph{Secure speculation in RISC-V RTL.}
-SecureBOOM~\cite{Jauch:SecureBOOM:2023} presents a
-secure-by-construction methodology that combines
-information-flow tracking with formal verification.
-Its BOOMv3 case study demonstrates secure speculation
-in a complete RTL processor.
-This work shows that RTL-level secure speculation is
-already feasible. Our project has a narrower focus:
-implementing the specific STT and $\mu$STT mechanisms
-and measuring their integration costs.
-$\mu$STT notes that SecureBOOM avoids STT's rename delay
-by computing taint at the execute stage, but leaves the
-area cost of delaying instructions
-unaddressed~\cite{Chen:uSTT:2025}, which is the cost
-the impede micro-op targets.
+SecureBOOM~\cite{Jauch:SecureBOOM:2023} combines
+information-flow tracking with formal verification in a
+secure-by-construction methodology, including a BOOMv3 case
+study. It establishes prior work on secure speculation in
+complete processor RTL. Our scope is the integration and
+measurement of the specific STT and $\mu$STT mechanisms.
+Our functional tests and targeted netlist checks do not provide
+the formal guarantees of that methodology.
 
 \paragraph{Cache-focused defenses.}
 SpecLFB~\cite{Cheng:SpecLFB:2024} uses a Line-Fill Buffer
-and load-security checks to prevent speculative
-cache side channels.
-It is evaluated in gem5 and implemented in SonicBOOM,
-including an FPGA prototype.
-Whereas SpecLFB focuses on controlling speculative
-loads and their cache effects, our project follows
-taint propagation and transmitter-delay mechanisms.
-SpecLFB therefore provides a related example of
-evaluating a defense across simulation and RISC-V RTL.
-Our contribution is the planned integration and
-evaluation of $\mu$STT within SonicBOOM, rather than
-a claim to introduce the first hardware Spectre defense.
+and load-security checks to prevent speculative cache side
+channels. Its evaluation spans gem5 and SonicBOOM RTL,
+including an FPGA prototype. SpecLFB focuses on speculative
+loads and their cache effects, whereas our implementation
+tracks taint dependencies and delays transmitters.
+These prior RTL defenses provide context for our contribution:
+integrating the selected $\mu$STT mechanisms into SonicBOOM
+and evaluating their hardware trade-offs, rather than claiming
+the first hardware Spectre defense.
