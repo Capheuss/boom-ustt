@@ -29,7 +29,8 @@ import boom.v3.util.IsOlder
  */
 class STTTaintLane(val lregSz: Int, val pregSz: Int, val robAddrSz: Int) extends Bundle
 {
-  val fire       = Bool()
+  val valid      = Bool() // the lane holds a uop, whether or not it dispatches this cycle
+  val fire       = Bool() // the lane dispatches; only firing lanes write the table
   val rob_idx    = UInt(robAddrSz.W)
   val is_root    = Bool() // load or AMO: its result is a new root
 
@@ -101,17 +102,32 @@ class STTTaintTable(
   val writes_fp  = Wire(Vec(plWidth, Bool()))
   val dst_tags   = Wire(Vec(plWidth, tagType))
 
+  // Same-group producers are matched on valid lanes, not firing ones. Dispatch stalls a
+  // suffix of the group, so when lane w fires every valid older lane fires too, and the
+  // tag is the same; a lane that doesn't fire discards its tag. Matching on fire would put
+  // the dispatch hazards (the #8 impede table's full, which reads these tags) in front of
+  // every younger lane's tag, a chain through all lanes that misses timing on F2 (#64).
+  val defs_int = Wire(Vec(plWidth, Bool()))
+  val defs_fp  = Wire(Vec(plWidth, Bool()))
+
   for (w <- 0 until plWidth) {
     val lane = io.lanes(w)
-    writes_int(w) := lane.fire && lane.ldst_val && lane.dst_rtype === RT_FIX
-    writes_fp(w)  := lane.fire && lane.ldst_val && lane.dst_rtype === RT_FLT && (numFpPregs > 0).B
+    defs_int(w)   := lane.valid && lane.ldst_val && lane.dst_rtype === RT_FIX
+    defs_fp(w)    := lane.valid && lane.ldst_val && lane.dst_rtype === RT_FLT && (numFpPregs > 0).B
+    writes_int(w) := lane.fire && defs_int(w)
+    writes_fp(w)  := lane.fire && defs_fp(w)
+    assert(!lane.fire || lane.valid, "[boom-ustt] taint table: a lane fires without a uop")
+    if (w > 0) {
+      assert(!lane.fire || (0 until w).map(j => !io.lanes(j).valid || io.lanes(j).fire).reduce(_&&_),
+        "[boom-ustt] taint table: a lane fires behind a stalled older lane")
+    }
   }
 
   // A source operand: its table read, and which older lane (if any) writes it.
   class Slot(val lane: Int, is_int: Bool, is_fp: Bool, preg: UInt) {
     val table_tag = WireInit(Mux(is_int, readInt(preg), Mux(is_fp, readFp(preg), untainted)))
     val hits = (0 until lane).map(j => WireInit(io.lanes(j).pdst === preg &&
-      (is_int && writes_int(j) || is_fp && writes_fp(j))))
+      (is_int && defs_int(j) || is_fp && defs_fp(j))))
     // The latest older writer; physical destinations are unique, so at most one hits.
     val producer = if (lane == 0) Seq[Bool]() else PriorityEncoderOH(hits.reverse).reverse.map(WireInit(_))
     val bypassed = WireInit(hits.foldLeft(false.B)(_||_))

@@ -843,6 +843,7 @@ class BoomCore()(implicit p: Parameters) extends BoomModule
     for (w <- 0 until coreWidth) {
       val uop  = dis_uops(w)
       val lane = t.io.lanes(w)
+      lane.valid      := dis_valids(w)
       lane.fire       := dis_fire(w)
       lane.rob_idx    := uop.rob_idx
       lane.is_root    := uop.uses_ldq || uop.is_amo
@@ -866,7 +867,7 @@ class BoomCore()(implicit p: Parameters) extends BoomModule
   }
 
   // [boom-ustt] Impede allocation (#8). Uops with an exception never enter an issue queue, so they
-  // take no entry. A lane's tag depends only on older lanes firing, so the hazard has no loop.
+  // take no entry. A lane's tag doesn't depend on any lane firing, so the hazard has no loop.
   stt_impede.foreach { t =>
     for (w <- 0 until coreWidth) {
       val uop  = dis_uops(w)
@@ -1193,6 +1194,11 @@ class BoomCore()(implicit p: Parameters) extends BoomModule
     when (reads_mcycle) {
       printf("[stt-perf] cycle=%d impede_full_stall=%d\n", stt_perf_cycle, stt_perf_stalls)
     }
+    // [boom-ustt] #64: the same event for the Mega sweep on F2. FireSim turns covers into host-side
+    // AutoCounters (WithAutoCounter, module BoomCore); elsewhere cover generates nothing, so
+    // Verilator and synthesis are unchanged.
+    freechips.rocketchip.util.property.cover(stt_impede_stall, "stt_impede_full_stall",
+      "cycles in which the oldest held dispatch lane waits on a full impede table")
   }
 
   // Extra I/O

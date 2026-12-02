@@ -131,10 +131,22 @@ class MegaBoomV3NoPrefetchSTTAgeMatrixConfig extends Config(
   new boom.v3.common.WithSTTAgeMatrix ++
   new MegaBoomV3NoPrefetchConfig)
 
-// uSTT: Age Matrix and impede table. 16 entries is a placeholder (Medium uses 4, from the #8 sweep; Mega's queues are about
-// twice Medium's) until the #64 F2 sweep sets it.
+// uSTT: Age Matrix and impede table, 4 entries as #8's Small/Medium sweep chose. The Mega sweep on F2 (#64) confirmed
+// it: 8 entries cut the impede-full stalls but ran slower (geomean 1.180 vs 1.160 of the baseline's cycles). The
+// 16-entry point was dropped. Same RTL as MegaBoomV3NoPrefetchUSTT4Config, so it uses USTT4's AGFI.
 class MegaBoomV3NoPrefetchUSTTConfig extends Config(
-  new boom.v3.common.WithSTTImpedeUop(numEntries = 16) ++
+  new boom.v3.common.WithSTTImpedeUop(numEntries = 4) ++
+  new boom.v3.common.WithSTTAgeMatrix ++
+  new MegaBoomV3NoPrefetchConfig)
+
+// [boom-ustt] The other points of the Mega impede-table sweep (#64). The trailing number is the entry count.
+class MegaBoomV3NoPrefetchUSTT4Config extends Config(
+  new boom.v3.common.WithSTTImpedeUop(numEntries = 4) ++
+  new boom.v3.common.WithSTTAgeMatrix ++
+  new MegaBoomV3NoPrefetchConfig)
+
+class MegaBoomV3NoPrefetchUSTT8Config extends Config(
+  new boom.v3.common.WithSTTImpedeUop(numEntries = 8) ++
   new boom.v3.common.WithSTTAgeMatrix ++
   new MegaBoomV3NoPrefetchConfig)
 
@@ -156,7 +168,7 @@ class MegaBoomV3NoPrefetchSTTAgeMatrixCosimConfig extends Config(
   new MegaBoomV3NoPrefetchCosimConfig)
 
 class MegaBoomV3NoPrefetchUSTTCosimConfig extends Config(
-  new boom.v3.common.WithSTTImpedeUop(numEntries = 16) ++
+  new boom.v3.common.WithSTTImpedeUop(numEntries = 4) ++
   new boom.v3.common.WithSTTAgeMatrix ++
   new MegaBoomV3NoPrefetchCosimConfig)
 

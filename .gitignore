@@ -41,3 +41,7 @@ logs/
 
 # boom-ustt: report PDFs are built by CI (.github/workflows/build-reports.yml)
 project-docs/*-report/paper.pdf
+
+# [boom-ustt] #64: AWS SSH key and local tool installs (AWS CLI); never commit
+*.pem
+.tools/
