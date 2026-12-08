@@ -1,0 +1,5 @@
+# [boom-ustt] #64: RISC-V PMU drivers, so kernel.perf_user_access exists and run-spec.sh can set it to 2,
+# letting hpmrun read the cycle and instret CSRs from user mode.
+CONFIG_RISCV_PMU=y
+CONFIG_RISCV_PMU_LEGACY=y
+CONFIG_RISCV_PMU_SBI=y
