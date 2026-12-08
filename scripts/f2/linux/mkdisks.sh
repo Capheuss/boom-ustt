@@ -4,7 +4,7 @@
 # so it runs as its own disk on fewer configs (user, 2026-12-08).
 #
 #   mkdisks.sh OUTDIR   ->  OUTDIR/spec9.img (all but x264), OUTDIR/x264.img, OUTDIR/smoke.img (502.gcc_r,
-#                           under a second of target time, for run-final.sh's boot check)
+#                           under a second of target time, for run-final.sh's boot check), OUTDIR/xz.img
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 img=$here/../../../software/firemarshal/images/firechip/spec17-intrate-test-f2/spec17-intrate-test-f2.img
@@ -23,3 +23,5 @@ mk spec9 500.perlbench_r 502.gcc_r 505.mcf_r 520.omnetpp_r 523.xalancbmk_r 531.d
   548.exchange2_r 557.xz_r
 mk x264 525.x264_r
 mk smoke 502.gcc_r
+# A single benchmark, to rerun one that a config's spec9 run timed out on.
+mk xz 557.xz_r
