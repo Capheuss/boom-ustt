@@ -77,6 +77,13 @@ realistic lengths on every configuration. Hardware cost is measured separately,
 with Vivado on the VCU118 part and with ASIC synthesis, because FireSim's own FPGA
 utilization includes its simulation infrastructure.
 
+% Issue #64 (D7): impede-table sweep; #8 (B3): STT + impede configs.
+The $\mu$STT configuration uses a four-entry impede table. We chose the size
+with a sweep on F2, which showed that eight entries reduced the cycles dispatch spent
+waiting for a free entry but ran slower overall. Small and Medium also have an
+STT + impede configuration without the Age Matrix, which was used to test the impede
+mechanism on its own during development.
+
 \begin{table}[t]
   \caption{Configurations evaluated.}
   \label{tab:configs}
@@ -89,7 +96,7 @@ utilization includes its simulation infrastructure.
     Conservative      & none             & any unresolved branch \\
     STT               & bypass\textsuperscript{\dag}     & \textit{isSafe(YRoT)} \\
     STT + Age Matrix  & Age Matrix\textsuperscript{\dag} & \textit{isSafe(YRoT)} \\
-    $\mu$STT          & Age Matrix\textsuperscript{\dag} & impede micro-op \\
+    $\mu$STT          & Age Matrix\textsuperscript{\dag} & impede, 4 entries \\
     \bottomrule
   \end{tabular}
 
