@@ -26,7 +26,8 @@ and consists of dense register reuse, renaming against a live map table and free
 and state carried from cycle to cycle. It also adds stalls, flushes, out-of-order 
 branch resolution and ROB wraparound. 
 At Medium's width of 2, three seeds of 3,000 cycles compare 9,953
-lanes, 441 of which read a lane dispatched in the same cycle; at $\mu$STT's
+lanes, 441 of which read a lane dispatched in the same cycle; at Mega's width
+of 4, they compare 18,816 lanes, 1,388 of them same-cycle; and at $\mu$STT's
 default width of 8, they compare 36,825 lanes, 3,235 of them same-cycle. We
 then replayed vectors produced by $\mu$STT's own unmodified generator, 3,000
 lanes in 10-wide groups, through both of our implementations. Its vectors tag
@@ -37,6 +38,14 @@ match $\mu$STT's expected YRoT on every lane.
 \paragraph{Full core}
 With STT on, the Small and Medium cores pass all 107 RISC-V ISA tests and all
 14 riscv-tests benchmarks in Verilator, as does Medium with the Age Matrix,
-with no timeouts. However, at width 1, Small has no same-cycle group for the Age Matrix
-to compute so it was not tested. With every switch off, the generated Verilog for Small and Medium
+with no timeouts. Small with the Age Matrix passes the ISA tests, but at width 1 it
+has no same-cycle group, so the Age Matrix has nothing to compute there. Every
+Medium configuration also runs in lockstep with the Spike ISA simulator, which
+checks each committed instruction against Spike's and stops at the first
+mismatch. With every switch off, the generated Verilog for Small and Medium
 (591 and 594 files) matches the baseline's.
+
+% Issue #66 (D8): Mega prefetch-off configs; #68 review regression at 41d4074a.
+All five Mega configurations of Table~\ref{tab:configs} build, pass the ISA tests,
+and run in lockstep with Spike without a mismatch. Additionally, with every switch 
+off, the Mega baseline's Verilog matches the unmodified core's.

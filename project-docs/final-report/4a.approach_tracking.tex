@@ -18,6 +18,19 @@ younger lanes that read it. Taint tables are written only for lanes that
 actually dispatch, so a stalled lane creates no root and recomputes its taint
 when it dispatches later.
 
+% Issue #64 (D7): 5471aca3 (taint table) and ce5365cc (rename bypass), found by the F2 build.
+The bypass itself matches every older lane that holds a micro-op, whether or
+not it dispatches this cycle. Dispatch always stalls a suffix of the group, so
+a lane that dispatches sees exactly the producers it would see by matching
+only dispatching lanes, and a lane that stalls discards its result. Matching
+only dispatching lanes would make every lane's taint wait for the dispatch
+decision. With the impede table, that decision itself reads the taint, since a
+full table stalls dispatch, and the resulting path through all four Mega
+lanes missed the 50~MHz target by about 19~ns after placement on F2. BOOM's own
+rename bypass, which supplies the physical registers that index the taint
+tables, matches the same way in configurations with the impede table. Two
+assertions check the suffix-stall rule this argument relies on.
+
 \paragraph{Visibility point and recovery}
 The ROB keeps one pending bit per entry, set when a conditional branch or
 \texttt{jalr} enters the ROB and cleared when the branch resolves or the entry
@@ -54,8 +67,5 @@ behind \texttt{enableAgeMatrix}, sharing the tables, clearing and writes with
 the bypass. A structural change simplifies the port from $\mu$STT. 
 Instead of computing two separate dependency closures, ours computes a single one 
 (reachability through lanes that are not loads) and selects exactly the same set of
-taints. Building the bypass also exposed a scaling problem. Verilog
-generation inlined each lane's taint into every younger lane, so the
-expression grew exponentially with width, and at width 4 Verilator could not
-compile it. Keeping each lane's taint as a named wire fixes this without
-changing the logic.
+taints. Each lane's selection reads only its own and older lanes' sources, which
+keeps it free of combinational loops when the impede table is added.
