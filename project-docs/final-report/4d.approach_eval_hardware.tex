@@ -2,15 +2,51 @@
 
 % Issues #12 (D1), #14 (D3), #16 (D5), #59 (D6).
 \paragraph{Hardware cost}
-Hardware cost comes from a full-system Vivado 2023.2 implementation of every
-Mega configuration, targeting the Xilinx VCU118 part (\texttt{xcvu9p}) at
-50~MHz with Chipyard's VCU118 shell. Nothing runs on this target: it is our
-cost-measurement flow, because the FireSim builds that run on F2 include
-FireSim's own simulation logic, so their utilization is not the cost of our
-design. The flow runs synthesis through placement and routing. It gives
-hierarchical utilization, which attributes logic to rename, the issue queues,
-the ROB and the LSU, along with timing slack and vectorless power estimates.
-We also synthesize $\mu$STT's released rename-stage RTL, and our own taint
-table, at BOOM's parameters, both in Vivado and with Cadence Genus on SkyWater
-130~nm, the paper's node. This reproduces the paper's area and delay claims and
-isolates the cost of the Age Matrix.
+We measure hardware cost using full-system FPGA implementation and
+standalone standard-cell synthesis. The FPGA comparison uses five Mega BOOM
+configurations with prefetching disabled: baseline, Conservative, STT,
+STT with the Age Matrix, and $\mu$STT with four impede-table entries.
+All target the same VCU118 part
+(\texttt{xcvu9p-flga2104-2L-e}) at 50~MHz, using Vivado~2023.2.2 and
+Chipyard's VCU118 shell. The flow runs synthesis, placement and routing,
+followed by report collection. Hierarchical utilization reports give LUT,
+FF, BRAM and DSP counts for the complete system and for rename, issue,
+ROB and LSU scopes. Parent totals include their descendants and are not
+added to child totals. We report timing slack and vectorless power
+estimates alongside utilization. This flow measures implementation cost;
+it does not execute workloads on the VCU118. Security and application
+performance come from FireSim on F2, whose transformed FPGA utilization
+includes simulation infrastructure and is excluded from the hardware-cost
+comparison.
+
+Standalone synthesis separates the cost of individual mechanisms.
+We compare bypass and Age Matrix implementations of our taint table,
+keeping the STT implementation and the newer $\mu$STT implementation
+as separate pairs. We also compare baseline, STT and impede versions of
+the integer and memory issue units at Mega dimensions. The integer queue
+has 40 entries and four issue ports; the memory queue has 24 entries and
+two issue ports. Both use dispatch width four and ten wakeup ports,
+checked against the full-system RTL. The impede variant uses four table
+entries. Its standalone boundary exposes release as an external input,
+so this comparison includes the queue-side waiting state and release
+logic but excludes the shared impede table. Issued YRoT fields remain
+unobserved at the wrapper boundary in every issue-unit mode.
+
+The ASIC flow uses Cadence Genus~21.18-s082\_1 with the
+\texttt{sky130\_fd\_sc\_hd} library at the typical corner,
+25~$^\circ$C and 1.80~V. Every comparison uses a 20~ns clock,
+0.1~ns input transition and 0.01~pF output load. Area is the sum of
+standard-cell areas in $\mu$m$^2$. We report setup slack and the sum
+of rounded combinational cell-arc delays on the reported worst
+setup-slack path, excluding clock-to-Q and net delay. This sum is not
+an independently maximized cell-only path. Timing uses library wireload
+estimates; the ASIC flow does not include placement and routing.
+
+For the RTL reproduction, we evaluate the released $\mu$STT rename,
+original tracking and Age Matrix reference circuits at their published
+eight-wide parameters and at BOOM-derived parameters. The corrected
+variants and source pin are recorded on \#14 and \#59. We compare their
+area and delay trends with the paper, without claiming exact reproduction
+of its percentages or treating the reference circuits as equivalent
+interfaces to our BOOM taint table. Source revisions, wrapper parameters,
+tool settings and input hashes accompany each measurement.
