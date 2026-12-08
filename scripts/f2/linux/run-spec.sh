@@ -19,13 +19,16 @@ echo "SPEC_LIST $(echo $list)"
 for b in $list; do
   [ -d "$here/$b" ] || { echo "OUT name=$b missing"; continue; }
   cd "$here/$b" || continue
-  touch /tmp/mark && sleep 1
+  # The target has no real-time clock (it boots in 1970), so changed files are found by content, not mtime.
+  find . -type f | sort | xargs md5sum > /tmp/before
   o=/output/$b
   # hpmrun's own line goes to the console; the benchmark's stdout and stderr go to /output, which stays on the
   # disk so a QEMU run can be checked against SPEC's reference outputs afterwards.
   "$here/hpmrun" "$b" sh -c "./run.sh > $o.stdout 2> $o.stderr"
-  { cat $o.stdout; find . -type f -newer /tmp/mark | sort | xargs cat; } | md5sum | {
-    read -r m _; echo "OUT name=$b md5=$m files=$(find . -type f -newer /tmp/mark | wc -l)"; }
+  find . -type f | sort | xargs md5sum > /tmp/after
+  grep -v -x -F -f /tmp/before /tmp/after | awk '{print $2}' > /tmp/changed
+  { cat $o.stdout; xargs cat < /tmp/changed; } | md5sum | {
+    read -r m _; echo "OUT name=$b md5=$m files=$(wc -l < /tmp/changed)"; }
   tail -n 3 $o.stderr | sed "s/^/ERR $b: /"
 done
 echo "SPEC_DONE"

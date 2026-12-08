@@ -2,13 +2,14 @@
 # [boom-ustt] #64: the final F2 runs, unattended, on the instance switched to f2.6xlarge. Calls run-images.sh for
 # each phase, then uploads the results and powers the instance off whatever happened.
 #   1. bare metal on all five configs: the three attacks (tests/spectre, make f2) and the #11 benchmarks
-#   2. Linux smoke test on the baseline: smoke.img (502.gcc_r only) must reach SPEC_DONE with an HPM line
+#   2. Linux smoke test on the baseline: smoke.img (502.gcc_r only) must reach SPEC_DONE with nonzero cycle and
+#      instret counts
 #   3. if it did: spec9.img (SPEC CPU2017 intrate minus x264) on all five configs
 #   4. then x264.img on the baseline and uSTT (user, 2026-12-08; the other three only if budget remains)
 #   5. the baseline's bare-metal set again, into runs/baseline-repeat, to check nothing drifted in the session
 #      (the Coral project's F2_REPEAT_FIRST)
 #
-#   sudo systemd-run --unit=ustt-final ... /home/ubuntu/boom-ustt-f2/run-final.sh
+#   sudo systemd-run --unit=ustt-final ... [--setenv=SKIP_BARE=1] /home/ubuntu/boom-ustt-f2/run-final.sh
 #
 # Expects in ~/boom-ustt-f2: run-images.sh, drivers/<name>/, bin/*.riscv, linux/{spec-bin,smoke.img,spec9.img,x264.img}.
 set -u
@@ -27,12 +28,17 @@ ALL="$BASE $CONS $STT $AGE $USTT"
 BIN=$H/linux/spec-bin
 
 say "start"
-# shellcheck disable=SC2086
-"$H/run-images.sh" $ALL; say "bare metal rc=$?"
+if [ "${SKIP_BARE:-0}" = 1 ]; then
+  say "bare metal skipped (SKIP_BARE=1)"
+else
+  # shellcheck disable=SC2086
+  "$H/run-images.sh" $ALL; say "bare metal rc=$?"
+fi
 
 LINUX_TAG=linux-smoke T_LINUX=1800 "$H/run-images.sh" --linux "$BIN" "$H/linux/smoke.img" $BASE
 s=$R/baseline/linux-smoke/uartlog
-if grep -q '^SPEC_DONE' "$s" 2>/dev/null && grep -q '^HPM name=502' "$s"; then
+# The counters must count: OpenSBI inhibits them unless the kernel starts them through perf events.
+if grep -q '^SPEC_DONE' "$s" 2>/dev/null && grep -q -E '^HPM name=502.gcc_r cycles=[1-9][0-9]* instret=[1-9]' "$s"; then
   say "linux smoke passed: $(grep '^HPM' "$s")"
   # shellcheck disable=SC2086
   LINUX_TAG=spec9 T_LINUX=10800 "$H/run-images.sh" --linux "$BIN" "$H/linux/spec9.img" $ALL; say "spec9 rc=$?"
