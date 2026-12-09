@@ -2,7 +2,7 @@
 \section{Threat Model}
 \label{sec:threat}
 
-\paragraph{System and attacker.}
+\paragraph{System and attacker}
 Our target system is SonicBOOM (BOOMv3)~\cite{Zhao:SonicBOOM:2020}. It is an
 open-source, out-of-order RV64GC core, and we use it inside a Chipyard 1.15.0
 SoC~\cite{Amid:Chipyard:2020}. All programs, including the attacks, run bare-metal. We
@@ -19,7 +19,7 @@ secret by timing accesses to a probe array in the L1 data cache with the
 \texttt{rdcycle} counter. We use the BOOM Spectre proofs of concept for Spectre v1,
 Spectre v2 and the return stack buffer variant.
 
-\paragraph{Security goal.}
+\paragraph{Security goal}
 Our implementation is a speculation-aware defense. Following STT~\cite{Yu:STT:2019}, it
 protects \emph{speculatively accessed} data, which is data returned by a load that may
 later be squashed. It does not close any single covert channel. Instead, it stops any
@@ -32,7 +32,7 @@ load stops being speculative once every older branch has resolved. The stricter
 and we treat it as a stretch goal. The defense succeeds if an attack that recovers the
 secret on the baseline recovers nothing beyond chance on the protected configuration.
 
-\paragraph{$\mu$STT under this threat model.}
+\paragraph{$\mu$STT under this threat model}
 $\mu$STT~\cite{Chen:uSTT:2025} keeps the threat model and security guarantee of STT and
 only changes how it is built in hardware (Section~\ref{sec:approach}). Its published
 evaluations ran no attacks (Section~\ref{sec:related_work}), so building it into BOOM
@@ -42,7 +42,7 @@ issue queue, such as a load that is replayed or retried in the BOOM load/store u
 would skip its impede micro-op. Our security evaluation must therefore cover every such
 path.
 
-\paragraph{Out of scope.}
+\paragraph{Out of scope}
 As in STT, we do not protect data that the program reads non-speculatively. Leaking
 such data is a traditional side channel, and constant-time programming addresses it.
 Under the Spectre model, we also do not defend against transient execution that does
