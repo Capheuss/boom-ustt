@@ -18,6 +18,13 @@ younger lanes that read it. Taint tables are written only for lanes that
 actually dispatch, so a stalled lane creates no root and recomputes its taint
 when it dispatches later.
 
+% Issue #64 (D7): 5471aca3 (taint table) and ce5365cc (rename bypass), found by the F2 build.
+The bypass matches every older lane that holds a micro-op, whether or not it
+dispatches this cycle, so no lane's taint waits for the dispatch decision.
+Dispatch always stalls a suffix of the group, so a dispatching lane sees
+exactly the producers it would see by matching only dispatching lanes; two
+assertions check this rule.
+
 \paragraph{Visibility point and recovery}
 The ROB keeps one pending bit per entry, set when a conditional branch or
 \texttt{jalr} enters the ROB and cleared when the branch resolves or the entry
@@ -51,11 +58,5 @@ sources. If a lane reaches a load in its own group, that load's own ROB index
 wins without a comparison, since a same-group root is younger than any taint
 already in the table. We port $\mu$STT's Verilog to Chisel at BOOM's widths,
 behind \texttt{enableAgeMatrix}, sharing the tables, clearing and writes with
-the bypass. A structural change simplifies the port from $\mu$STT. 
-Instead of computing two separate dependency closures, ours computes a single one 
-(reachability through lanes that are not loads) and selects exactly the same set of
-taints. Building the bypass also exposed a scaling problem. Verilog
-generation inlined each lane's taint into every younger lane, so the
-expression grew exponentially with width, and at width 4 Verilator could not
-compile it. Keeping each lane's taint as a named wire fixes this without
-changing the logic.
+the bypass. Each lane's selection reads only its own and older lanes' sources,
+which keeps it free of combinational loops when the impede table is added.

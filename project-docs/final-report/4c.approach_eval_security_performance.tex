@@ -11,6 +11,13 @@ on the baseline under FireSim's memory timing before a protected configuration's
 result counts. Verilator is used only for the functional and corner-case
 checks of Section~\ref{sec:verification}, on short programs. Performance is
 measured as cycles and IPC for CoreMark, Dhrystone, the riscv-tests benchmarks
-and longer workloads that are impractical in Verilator, normalized to the
+and the Embench-IoT suite~\cite{Embench}, scaled up to longer runs than
+Verilator allows. The ten SPEC CPU2017 integer rate
+benchmarks~\cite{SPEC:CPU2017} run under Linux, so they can be compared with
+$\mu$STT's gem5 results on the same programs (Section~\ref{sec:results_comparison}
+lists the differences). These runs use
+SPEC's test inputs and our own compiler flags, so they are not SPEC-compliant:
+the SPEC numbers here are estimates for research use, not SPEC results, and are
+not comparable with published SPEC scores. All are normalized to the
 baseline on the FPGA. FireSim's memory model differs from Verilator's, so cycle
 counts from the two are never compared with each other.

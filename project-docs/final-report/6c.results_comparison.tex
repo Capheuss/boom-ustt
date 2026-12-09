@@ -11,6 +11,60 @@
 % override it. Core: 8-wide, 330 ROB, 130 LQ, 60 SQ, 120 IQ entries (Apple M1
 % Firestorm estimate).
 
-\textit{How these results compare with $\mu$STT's published results: its gem5 SPEC CPU2017 overheads against our F2 performance results, and its standalone RTL area and delay against our FPGA (\#14) and ASIC (\#59) reproductions, and which of its claims could be tested at BOOM's sizes.}
+$\mu$STT makes two claims about its mechanisms~\cite{Chen:uSTT:2025}. The Age
+Matrix shortens the taint-tracking path at rename for a modest area cost, and
+the impede micro-op removes the per-entry age comparators that STT adds to the
+issue queue. Its performance results come from gem5 on an ARM core. We test
+both hardware claims at BOOM's sizes and in a complete core, and compare
+performance on the programs both evaluations run.
 
-\textit{To state when comparing overheads: $\mu$STT's gem5 system runs stride prefetchers at L1I, L1D and L2, in its insecure baseline and in its STT and $\mu$STT configurations alike, and models an 8-wide core with a 330-entry ROB. Our Mega configurations run with BOOM's prefetcher disabled, the baseline included (Section~\ref{sec:future_work}), on a 4-wide core with 128 ROB entries. Each study's overhead compares like with like, but the two are measured on different systems. Shorter speculation windows and no prefetcher are likely to make our overhead lower for reasons that are not about the design.}
+% Issues #14 (D3), #59 (D6), #16 (D5): numbers are in Section 6b.
+\paragraph{Age Matrix}
+The delay claim holds. On the released eight-wide circuit the Age Matrix
+removes 85.84\% of the extra logic delay over rename on the FPGA, close to the
+paper's 85\%, though less (61.88\%) in sky130 synthesis, and in our own taint
+table it shortens the worst path at a small area cost
+(Section~\ref{sec:results_ustt_rtl}, Table~\ref{tab:d_asic}). In the complete
+Mega core the difference shows in timing rather than area or cycles: STT and
+STT + Age Matrix use almost the same LUTs, the Age Matrix version closes timing
+with more slack (Table~\ref{tab:d_fpga_system}), and on F2 the two take exactly
+the same number of cycles on every benchmark, as expected, since the Age Matrix
+computes the same taint in the same cycle with a different circuit.
+
+% Issues #8 (B3), #16 (D5).
+\paragraph{Impede table}
+The issue queues of the $\mu$STT configuration hold no taint tags; the netlist
+has no YRoT registers in them. In standalone synthesis, the impede version of
+the memory queue removes 86.51\% of the area STT added, while the integer queue
+grows by 2.54\% over STT (Table~\ref{tab:d_asic}). In the complete core,
+$\mu$STT adds 1.63\% LUTs over the baseline against 3.85\% for STT.
+
+% Issues #11, #64 (D7): F2 performance; gem5 setup in the comment at the top of this file.
+\paragraph{Performance}
+$\mu$STT reports \textbf{[$\mu$STT's published SPEC CPU2017 overheads for STT and $\mu$STT]}
+over an insecure baseline in gem5. On the ten SPEC CPU2017 integer rate
+benchmarks both evaluations run, our $\mu$STT configuration takes
+1.28$\times$ the baseline's cycles on F2 (geometric mean), the same as STT's
+1.28$\times$, while the Conservative stand-in takes 1.71$\times$
+(Section~\ref{sec:results_performance}). These are the
+same programs, but on a different ISA, core, simulator, and input size since $\mu$STT
+ran SimPoints of the reference inputs, while we run the test inputs to completion.
+On our bare-metal set, $\mu$STT takes 1.14$\times$ the baseline's
+cycles, against 1.17$\times$ for STT.
+
+The two systems also differ in ways that affect the overhead itself. $\mu$STT's
+gem5 system runs stride prefetchers at L1I, L1D and L2, in its insecure baseline
+and in its STT and $\mu$STT configurations alike, and models an eight-wide core
+with a 330-entry ROB. Our Mega configurations run with BOOM's prefetcher
+disabled, the baseline included (Section~\ref{sec:future_work}), on a four-wide
+core with 128 ROB entries. Each study's overhead compares like with like, but
+the two are measured on different systems. A shorter speculation window and no
+prefetcher are likely to make our overhead lower for reasons that are not about
+the design.
+
+\paragraph{What could not be tested}
+$\mu$STT's floating-point results have no counterpart here, since Chipyard's
+SPEC workload builds only the integer rate benchmarks. Its eight-wide core and
+330-entry ROB are larger than the Mega configuration, so we do not test how its
+mechanisms scale beyond four-wide dispatch in a complete core; the standalone
+eight-wide circuit results above are the only evidence at that width.

@@ -24,6 +24,7 @@ object STTTaintTableSpec
   /** One lane's operands. A source or destination of type X is absent. */
   case class Op(
     fire: Boolean = false,
+    stalled: Boolean = false,         // holds a uop but doesn't fire; an empty lane is neither
     rob: Int = 0,
     root: Boolean = false,
     rs1: (Int, Int, Int) = (X, 0, 0), // (rtype, lreg, preg)
@@ -43,6 +44,7 @@ class STTTaintTableSpec extends AnyFunSpec
 
   def drive(c: STTTaintTable, w: Int, op: Op): Unit = {
     val l = c.io.lanes(w)
+    l.valid.poke((op.fire || op.stalled).B)
     l.fire.poke(op.fire.B)
     l.rob_idx.poke(op.rob.U)
     l.is_root.poke(op.root.B)
@@ -127,7 +129,7 @@ class STTTaintTableSpec extends AnyFunSpec
         vp(c, valid = true, idx = 3)
         lanes(c,
           load(rob = 8, addr = int(1, 1), dst = 6),
-          Op(fire = false, rob = 9, rs1 = int(6, 6), dst = (FIX, 7)))
+          Op(stalled = true, rob = 9, rs1 = int(6, 6), dst = (FIX, 7)))
         c.clock.step()
         // Later acceptance of the stalled lane, now in lane position 1 with lane 0 empty.
         lanes(c, Op(), Op(fire = true, rob = 9, rs1 = int(6, 6), dst = (FIX, 7)))
@@ -136,7 +138,7 @@ class STTTaintTableSpec extends AnyFunSpec
         lanes(c)
         assert(probe(c, int(7, 7)) === Some(8))
 
-        // A non-firing older lane is not a bypass source.
+        // An empty older lane is not a bypass source.
         lanes(c,
           Op(fire = false, rob = 10, root = true, rs1 = int(1, 1), dst = (FIX, 9)),
           Op(fire = true, rob = 11, rs1 = int(9, 9), dst = (FIX, 10)))

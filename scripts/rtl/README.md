@@ -21,8 +21,20 @@ scripts/rtl/switches-off.sh --save-ref SmallBoomV3Config MediumBoomV3Config
 Then, on any branch:
 
 ```bash
-scripts/rtl/switches-off.sh SmallBoomV3Config MediumBoomV3Config
+scripts/rtl/switches-off.sh SmallBoomV3Config MediumBoomV3Config MegaBoomV3NoPrefetchConfig
 ```
+
+**Exception: config-only additions (#66).** The reported results use `MegaBoomV3NoPrefetchConfig`, which doesn't exist at `baseline-v0`. Its reference is recorded on the tag plus exactly two additions, both config-only:
+- the `WithNoBoomPrefetching` mixin in `config-mixins.scala`;
+- the `MegaBoomV3NoPrefetchConfig` class in `BoomConfigs.scala`.
+
+They change no hardware source, because `enablePrefetching` is an existing BOOM parameter at the tag. To re-record it:
+1. Restore `generators/boom` and `generators/chipyard` to the tag: `git restore --source=baseline-v0 --staged --worktree -- generators/boom generators/chipyard`.
+2. Add only those two definitions, copied from this branch.
+3. Run `--save-ref MegaBoomV3NoPrefetchConfig`.
+4. Restore the branch.
+
+The diff applied to the tag is posted on #66. Every other change to `generators/` must still be absent when recording. Against stock `MegaBoomV3Config`, the prefetch-off reference drops `NLPrefetcher.sv` and differs in four D-cache/MSHR files. A stock `MegaBoomV3Config` reference can be recorded the normal way, as an extra check that upstream Mega is unchanged.
 
 ## riscv-tests
 
