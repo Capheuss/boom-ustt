@@ -42,8 +42,6 @@ STT and STT with the Age Matrix have identical cycle counts on every
 workload, as both circuits produce the same tags within the same cycle.
 All SPEC workload outputs matched the baseline across configurations.
 
-The first four configurations use RTL revision \texttt{ce23add6} and
-$\mu$STT4 uses \texttt{ce5365cc}. The STT and STT + Age Matrix images
-use firing rename lanes for their producer matches. The later RTL matches
+The STT and STT + Age Matrix images use firing rename lanes for their producer matches. The later RTL matches
 valid lanes. Since dispatch stalls a suffix of the group, both select the
 same producer for every dispatched instruction.

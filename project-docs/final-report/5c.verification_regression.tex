@@ -3,9 +3,10 @@
 \paragraph{Functional regression}
 Small and Medium provided development coverage through Verilator,
 including RISC-V ISA tests, benchmarks, and Medium Spike co-simulation.
-All five prefetch-off Mega configurations built, passed the ISA tests,
-ran in lockstep with Spike, and passed the switches-off comparison.
-$\mu$STT4 also passed the directed transmitter cases. The Mega comparison
-uses the frozen Chipyard baseline with the prefetch-off configuration
-added, with source locations normalized. Baseline and STT were tested
-at \texttt{de0461f0}, and the other three at \texttt{02886003}.
+All five prefetch-off Mega configurations built in Verilator, passed the
+RISC-V ISA tests, and matched Spike at each committed instruction.
+For each configuration, the switches-off check compared generated
+Verilog with the stock Chipyard~1.15.0 Mega BOOM core configured with
+prefetching disabled. The Verilog matched after normalizing source
+locations. The four-entry $\mu$STT configuration also passed all six
+directed cases for transmitter delay.
