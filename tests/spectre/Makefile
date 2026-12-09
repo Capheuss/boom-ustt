@@ -17,11 +17,25 @@ all: $(TARGETS)
 rsb.riscv: rsb.c rsb.S spectre.c spectre.h
 	$(CROSS)gcc $(CFLAGS) -o $@ rsb.c rsb.S spectre.c
 
+# F2 (#64): Mega's L1D geometry, and the result printed to the uartlog instead
+# of dumped through +signature, which FireSim does not have. decode.py --uart
+# reads it back.
+F2_FLAGS = -DSPECTRE_PRINT -DL1_WAYS=8 -DFLUSH_WAYS=32
+F2_TARGETS = v1-f2.riscv v2-f2.riscv rsb-f2.riscv
+
+f2: $(F2_TARGETS)
+
+%-f2.riscv: %.c spectre.c spectre.h
+	$(CROSS)gcc $(CFLAGS) $(F2_FLAGS) -o $@ $< spectre.c
+
+rsb-f2.riscv: rsb.c rsb.S spectre.c spectre.h
+	$(CROSS)gcc $(CFLAGS) $(F2_FLAGS) -o $@ rsb.c rsb.S spectre.c
+
 # Verdict-logic self-checks with a mock simulator; no RTL simulation.
 test:
 	./test-runner.sh
 
 clean:
-	rm -f $(TARGETS)
+	rm -f $(TARGETS) $(F2_TARGETS)
 
-.PHONY: all clean test
+.PHONY: all f2 clean test

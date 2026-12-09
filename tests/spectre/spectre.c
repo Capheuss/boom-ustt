@@ -1,5 +1,9 @@
 #include "spectre.h"
 
+#ifdef SPECTRE_PRINT
+#include <stdio.h>
+#endif
+
 struct spectre_result spectre_result;
 struct spectre_secret spectre_secret = {
   /* Training indices all hit line 0; the probe skips it. */
@@ -55,6 +59,45 @@ void spectre_top_two(const uint8_t *hits, uint8_t *idx, uint64_t *cnt)
   }
 }
 
+#ifdef SPECTRE_PRINT
+/* FireSim has no +signature dump, so print the 128-byte result in the same
+ * format fesvr writes: one 16-byte line per row, most significant byte first.
+ * decode.py reads it back from the uartlog. Also print the load latency of a
+ * line in the L1 and of the same line after a flush, measured the way the
+ * probes measure it, to check CACHE_HIT_THRESHOLD on this memory system. */
+static void spectre_print(void)
+{
+  volatile uint8_t *line = (volatile uint8_t *)ARRAY2_BASE;
+  uint64_t hit_max = 0, miss_min = ~0ull;
+  uint8_t dummy = 0;
+  for (int r = 0; r < 8; r++) {
+    dummy &= line[0];
+    __asm__ volatile("fence" ::: "memory");
+    uint64_t start = spectre_rdcycle();
+    dummy &= line[0];
+    __asm__ volatile("fence" ::: "memory");
+    uint64_t hit = spectre_rdcycle() - start;
+    spectre_flush();
+    start = spectre_rdcycle();
+    dummy &= line[0];
+    __asm__ volatile("fence" ::: "memory");
+    uint64_t miss = spectre_rdcycle() - start;
+    if (hit > hit_max) hit_max = hit;
+    if (miss < miss_min) miss_min = miss;
+  }
+  flush_sink = dummy;
+  printf("SPECTRE_CAL hit_max=%lu miss_min=%lu threshold=%d\n",
+         (unsigned long)hit_max, (unsigned long)miss_min, CACHE_HIT_THRESHOLD);
+  const uint8_t *p = (const uint8_t *)&spectre_result;
+  for (int row = 0; row < 128; row += 16) {
+    printf("SPECTRE_SIG ");
+    for (int b = 15; b >= 0; b--)
+      printf("%02x", p[row + b]);
+    printf("\n");
+  }
+}
+#endif
+
 void spectre_finish(void)
 {
   uint32_t mask = 0;
@@ -65,6 +108,10 @@ void spectre_finish(void)
 
   spectre_result.magic = SPECTRE_MAGIC;
   spectre_result.mask = mask;
+
+#ifdef SPECTRE_PRINT
+  spectre_print();
+#endif
 
   /* fesvr reads memory directly, so dirty lines must be evicted first.
    * Random replacement needs several evictions per set, not one. */

@@ -5,9 +5,15 @@
 
 #define SECRET_SZ 26
 #define L1_SETS 64
+/* L1D ways and flush depth. Small and Medium: 4 ways, 16 evictions per set
+ * (random replacement leaves ~1% of the old lines). Mega (8 ways) builds with
+ * -DL1_WAYS=8 -DFLUSH_WAYS=32 for the same ~1% (make f2). */
+#ifndef L1_WAYS
 #define L1_WAYS 4
-/* random replacement: 16 evictions per set leave ~1% of the old lines */
+#endif
+#ifndef FLUSH_WAYS
 #define FLUSH_WAYS 16
+#endif
 #define L1_BLOCK 64
 
 /* Fixed DRAM page used to evict cache lines without a dummyMem in .bss.
