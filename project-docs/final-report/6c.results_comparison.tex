@@ -20,46 +20,37 @@ performance on the programs both evaluations run.
 
 % Issues #14 (D3), #59 (D6), #16 (D5): numbers are in Section 6b.
 \paragraph{Age Matrix}
-On the released eight-wide circuit, the trend reproduces but the size of the
-effect depends on the flow (Section~\ref{sec:results_ustt_rtl}). On the FPGA, the
-Age Matrix removes 85.84\% of the extra logic delay over rename for 32.04\% more
-LUTs, close to the paper's 85\% and 36\%. In sky130 synthesis it removes 61.88\%
-for 25.91\% more area. In our own Mega taint table, the Age Matrix cuts the
-worst combinational delay by 22.77\% in the original implementation and by
-42.57\% in the one $\mu$STT uses, for 0.30\% and 4.93\% more area. These are
-reductions of the whole path, not of the extra delay over rename, so they are
-not the same measure as the paper's 85\%. In the complete Mega core the
-difference shows in timing rather than area. STT and STT + Age Matrix use
-almost the same LUTs (+3.85\% and +3.79\% over the baseline), but the Age Matrix
-version closes timing with 0.355~ns of slack against 0.059~ns
-(Table~\ref{tab:d_fpga_system}).
+The delay claim holds. On the released eight-wide circuit the Age Matrix
+removes 85.84\% of the extra logic delay over rename on the FPGA, close to the
+paper's 85\%, though less (61.88\%) in sky130 synthesis, and in our own taint
+table it shortens the worst path at a small area cost
+(Section~\ref{sec:results_ustt_rtl}, Table~\ref{tab:d_asic}). In the complete
+Mega core the difference shows in timing rather than area or cycles: STT and
+STT + Age Matrix use almost the same LUTs, the Age Matrix version closes timing
+with more slack (Table~\ref{tab:d_fpga_system}), and on F2 the two take exactly
+the same number of cycles on every benchmark, as expected, since the Age Matrix
+computes the same taint in the same cycle with a different circuit.
 
 % Issues #8 (B3), #16 (D5).
 \paragraph{Impede table}
-We implement $\mu$STT's impede mechanism as a small table rather than an extra
-micro-op, because BOOM has no way to split one instruction into two micro-ops,
-and splitting would cost every transmitter, tainted or not, an extra ROB entry,
-issue slot and physical register. The issue slots then hold no taint tag,
-which the netlist confirms since the issue queues of the $\mu$STT configuration have
-no YRoT registers. The area result is mixed. In standalone synthesis, the impede
-version of the memory queue removes 86.51\% of the area STT added, but the
-integer queue grows by 2.54\% over STT (Table~\ref{tab:d_issue}). In the complete
-core, $\mu$STT adds 1.63\% LUTs over the baseline against 3.85\% for STT, though
-that difference also includes the newer taint-table implementation. So the claim
-holds for the comparators themselves, but at BOOM's queue sizes the table's
-bookkeeping can cost as much as it saves in a large queue.
+The issue queues of the $\mu$STT configuration hold no taint tags; the netlist
+has no YRoT registers in them. In standalone synthesis, the impede version of
+the memory queue removes 86.51\% of the area STT added, while the integer queue
+grows by 2.54\% over STT (Table~\ref{tab:d_asic}). In the complete core,
+$\mu$STT adds 1.63\% LUTs over the baseline against 3.85\% for STT.
 
 % Issues #11, #64 (D7): F2 performance; gem5 setup in the comment at the top of this file.
 \paragraph{Performance}
 $\mu$STT reports \textbf{[$\mu$STT's published SPEC CPU2017 overheads for STT and $\mu$STT]}
 over an insecure baseline in gem5. On the ten SPEC CPU2017 integer rate
 benchmarks both evaluations run, our $\mu$STT configuration takes
-\textbf{[F2: geomean cycles vs baseline]} of the baseline's cycles on F2, against
-\textbf{[F2: STT]} for STT (Section~\ref{sec:results_performance}). These are the
+1.28$\times$ the baseline's cycles on F2 (geometric mean), the same as STT's
+1.28$\times$, while the Conservative stand-in takes 1.71$\times$
+(Section~\ref{sec:results_performance}). These are the
 same programs, but on a different ISA, core, simulator, and input size since $\mu$STT
 ran SimPoints of the reference inputs, while we run the test inputs to completion.
-On our bare-metal set, $\mu$STT takes \textbf{[F2: geomean]} of the baseline's
-cycles.
+On our bare-metal set, $\mu$STT takes 1.14$\times$ the baseline's
+cycles, against 1.17$\times$ for STT.
 
 The two systems also differ in ways that affect the overhead itself. $\mu$STT's
 gem5 system runs stride prefetchers at L1I, L1D and L2, in its insecure baseline

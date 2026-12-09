@@ -19,17 +19,11 @@ actually dispatch, so a stalled lane creates no root and recomputes its taint
 when it dispatches later.
 
 % Issue #64 (D7): 5471aca3 (taint table) and ce5365cc (rename bypass), found by the F2 build.
-The bypass itself matches every older lane that holds a micro-op, whether or
-not it dispatches this cycle. Dispatch always stalls a suffix of the group, so
-a lane that dispatches sees exactly the producers it would see by matching
-only dispatching lanes, and a lane that stalls discards its result. Matching
-only dispatching lanes would make every lane's taint wait for the dispatch
-decision. With the impede table, that decision itself reads the taint, since a
-full table stalls dispatch, and the resulting path through all four Mega
-lanes missed the 50~MHz target by about 19~ns after placement on F2. BOOM's own
-rename bypass, which supplies the physical registers that index the taint
-tables, matches the same way in configurations with the impede table. Two
-assertions check the suffix-stall rule this argument relies on.
+The bypass matches every older lane that holds a micro-op, whether or not it
+dispatches this cycle, so no lane's taint waits for the dispatch decision.
+Dispatch always stalls a suffix of the group, so a dispatching lane sees
+exactly the producers it would see by matching only dispatching lanes; two
+assertions check this rule.
 
 \paragraph{Visibility point and recovery}
 The ROB keeps one pending bit per entry, set when a conditional branch or
@@ -64,8 +58,5 @@ sources. If a lane reaches a load in its own group, that load's own ROB index
 wins without a comparison, since a same-group root is younger than any taint
 already in the table. We port $\mu$STT's Verilog to Chisel at BOOM's widths,
 behind \texttt{enableAgeMatrix}, sharing the tables, clearing and writes with
-the bypass. A structural change simplifies the port from $\mu$STT. 
-Instead of computing two separate dependency closures, ours computes a single one 
-(reachability through lanes that are not loads) and selects exactly the same set of
-taints. Each lane's selection reads only its own and older lanes' sources, which
-keeps it free of combinational loops when the impede table is added.
+the bypass. Each lane's selection reads only its own and older lanes' sources,
+which keeps it free of combinational loops when the impede table is added.

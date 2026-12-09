@@ -25,10 +25,8 @@ Its stimulus follows the method of $\mu$STT's test generator~\cite{Chen:uSTT:202
 and consists of dense register reuse, renaming against a live map table and free list, 
 and state carried from cycle to cycle. It also adds stalls, flushes, out-of-order 
 branch resolution and ROB wraparound. 
-At Medium's width of 2, three seeds of 3,000 cycles compare 9,953
-lanes, 441 of which read a lane dispatched in the same cycle; at Mega's width
-of 4, they compare 18,816 lanes, 1,388 of them same-cycle; and at $\mu$STT's
-default width of 8, they compare 36,825 lanes, 3,235 of them same-cycle. We
+Three seeds of 3,000 cycles at widths 2, 4 and 8 compare 65,594 lanes, 5,064
+of which read a lane dispatched in the same cycle. We
 then replayed vectors produced by $\mu$STT's own unmodified generator, 3,000
 lanes in 10-wide groups, through both of our implementations. Its vectors tag
 a load with a branch epoch instead of the load's ROB index, so each of our

@@ -2,43 +2,20 @@
 
 % Issues #14 (D3), #16 (D5), #59 (D6), #64 (D7).
 \paragraph{Synthesized design}
-We inspect the VCU118 cost netlist. We record the source revision, configuration, working-tree
-status and tool settings, and check source and tooling hashes before and
-after the flow. Successful completion requires the implementation,
-supplementary reporting and collection steps to finish with zero exit
-status. We retain the emitted RTL, implementation checkpoints, reports
-and per-run provenance. F2 workload execution and synthesized assertions
-provide separate evidence, reported by the security and performance
-track; they do not execute the VCU118 checkpoint used for cost measurement.
+Because the hardware-cost results come from synthesized netlists, we check
+that each netlist contains the mechanism being measured. Post-route checks
+on the FPGA netlists confirm the target part, the 20~ns main-clock period,
+the protected modules and nonzero taint-table state (2,048 sequential
+cells in $\mu$STT4). In $\mu$STT4 the impede table is present with a
+four-bit release vector and two-bit indices, matching four entries, and
+the integer, memory and FP issue queues contain no \texttt{yrot}-named
+sequential cells, as intended. The core's \texttt{stt\_block} net has one
+driver and 101 leaf loads, counted after validating the connectivity
+query on a known flip-flop.
 
-Post-route checks confirm the expected FPGA part and 20~ns main-clock
-period, the protected modules' presence, and nonzero taint-table state.
-For the selected $\mu$STT configuration, the impede table is present,
-and the emitted four-bit release vector and two-bit indices agree with
-four entries. The integer, memory and FP issue scopes have no
-\texttt{yrot}-named sequential cells, matching the intended removal of
-per-slot shadow tags. A known-flop positive control validates the
-connectivity query before we inspect the driver and leaf loads of the
-core's \texttt{stt\_block} net. Hierarchical aliases are not counted as
-independent physical nets.
-
-We review synthesis-removal messages by their source-level use rather
-than treating every warning as a fault. Trace counters and impede-entry
-holder ROB indices serve simulation traces or assertions; their reads
-disappear under \texttt{SYNTHESIS}. The holder index is distinct from the
-functional YRoT source index. Duplicate flush-register assignments are
-consistent with state merging, while post-route control connectivity
-remains present. Unused metadata warnings are retained separately.
-Module presence, signal names and selected connections are targeted
-structural evidence, not a formal equivalence proof or a complete
-security check.
-
-For the standalone ASIC runs, collection validates source, RTL and
-library hashes, the expected top module and parameters, synthesis
-completion and exit status. Unresolved references, empty modules,
-undriven leaf pins and multidriven logic must have zero critical counts;
-reported undriven hierarchical pins are checked for zero fanout.
-The issue-unit comparison also checks the intended observation boundary:
-STT retains slot YRoT state, while impede removes it. Corrected reference
-RTL variants, original failures and supporting validation are documented
-on \#14 and \#59.
+Each standalone standard-cell result requires the expected top module and
+parameters and zero unresolved references, empty modules, undriven leaf
+pins and multiply driven nets. The issue-unit runs also confirm that STT
+keeps per-slot YRoT state and impede removes it. These checks are targeted
+structural evidence, not a formal equivalence proof or a complete security
+check.

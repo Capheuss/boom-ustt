@@ -3,7 +3,7 @@
 
 % Owner: @erickan2002-del. Only the owner edits this file; send input to them on #40.
 
-\paragraph{Speculative taint tracking.}
+\paragraph{Speculative taint tracking}
 Yu et al.~\cite{Yu:STT:2019} propose Speculative Taint
 Tracking (STT), which tracks data obtained through speculative
 execution and delays instructions that could transmit that data
@@ -12,7 +12,7 @@ leaking uses of speculative data while allowing other execution
 to proceed. We implement STT as the protected reference against
 which we evaluate the Age Matrix and impede-table mechanisms.
 
-\paragraph{Microarchitectural improvements to STT.}
+\paragraph{Microarchitectural improvements to STT}
 Chen et al.~\cite{Chen:uSTT:2025} target two implementation
 costs of STT: rename-stage delay and the hardware used to delay
 transmitters. Their Age Matrix reorganizes taint propagation,
@@ -26,7 +26,7 @@ measures both complete-system FPGA cost and standalone circuit
 cost. Section~\ref{sec:results_ustt_rtl} distinguishes our
 reproduction results from the published percentages.
 
-\paragraph{Taint tracking in SonicBOOM.}
+\paragraph{Taint tracking in SonicBOOM}
 Sabbagh et al.~\cite{sabbagh2021secure} implement SSE-RV,
 a taint-tracking defense in SonicBOOM, and prototype it on a
 Kintex-7 FPGA running Linux. Its defense controls data-cache
@@ -38,7 +38,7 @@ We report the cost of that policy and its Age Matrix and impede
 extensions, rather than treating measurements from different
 platforms and workloads as directly comparable.
 
-\paragraph{Secure speculation in RISC-V RTL.}
+\paragraph{Secure speculation in RISC-V RTL}
 SecureBOOM~\cite{Jauch:SecureBOOM:2023} combines
 information-flow tracking with formal verification in a
 secure-by-construction methodology, including a BOOMv3 case
@@ -48,7 +48,7 @@ measurement of the specific STT and $\mu$STT mechanisms.
 Our functional tests and targeted netlist checks do not provide
 the formal guarantees of that methodology.
 
-\paragraph{Cache-focused defenses.}
+\paragraph{Cache-focused defenses}
 SpecLFB~\cite{Cheng:SpecLFB:2024} uses a Line-Fill Buffer
 and load-security checks to prevent speculative cache side
 channels. Its evaluation spans gem5 and SonicBOOM RTL,
