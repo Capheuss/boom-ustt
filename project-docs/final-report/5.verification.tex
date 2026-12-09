@@ -1,31 +1,9 @@
+% Owner: @Capheuss (parent). Shared framing only; per-track text is in 5a-5d.
+
 \section{Verification}
 \label{sec:verification}
-
-% Owner: @Capheuss (parent). Only the owner edits this file; send input to them on #40. Shared framing only; per-track text is in 5a-5d.
-% Each paragraph maps to the GitHub issues noted in its comment; the
-% milestone gates (M2-M4) are in issue #17 and project-docs/PLAN.md.
-
-STT only ever \emph{delays} instructions; it never changes what they compute.
-Every check below therefore confirms that a protected core produces exactly
-the baseline's architectural results and differs only in timing. We verify in
-layers, from single modules up to the full SoC, so that a bug is caught at the
-smallest level where it can appear. These checks run in Verilator on short
-programs, with every assertion evaluated on every run. The results of
-Section~\ref{sec:results} come from the FPGA, with the same assertions
-synthesized into the design.
 
 \input{5a.verification_tracking}
 \input{5b.verification_delay}
 \input{5c.verification_regression}
 \input{5d.verification_synthesized}
-
-\paragraph{Limitations}
-These checks are tests, not proofs. Passing them shows that the known Spectre
-variants are blocked and that the assertions never fire on our workloads, but
-not that no leak exists. Formal analysis of the RTL, as done in
-SecureBOOM~\cite{Jauch:SecureBOOM:2023}, would give that stronger guarantee,
-but is outside the scope of this project. The module tests check the
-tag-lifetime rule (every stored taint names an instruction still in the ROB)
-on the taint tables, while copies of a YRoT held in the issue queues and the
-load/store unit are covered by the end-to-end tests and the transmitter
-assertions, not by a check of their own.

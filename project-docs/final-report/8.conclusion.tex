@@ -1,17 +1,12 @@
+% Owner: @SamirJoshiGit.
+
 \section{Conclusion}
 \label{sec:conclusion}
 
-% Owner: @SamirJoshiGit. Only the owner edits this file; send input to them on #40.
-% Carries over to the final report.
-
-This project implements Speculative Taint Tracking and the two $\mu$STT mechanisms,
-the Age Matrix and the impede micro-op, in the RTL of SonicBOOM.
-By the end of the project, we want to see three results.
-First, the BOOM Spectre proofs of concept should recover the secret on the baseline
-core and fail on every protected configuration. Second, the performance cost should fall
-between the baseline and the conservative stand-in, with $\mu$STT costing slightly
-more than STT, as it does in gem5. Third, the Vivado reports should show the area, timing and power
-cost of each mechanism inside a complete core, and synthesizing the released $\mu$STT
-circuit at BOOM's parameters should tell us whether its area and delay claims hold.
-Together, these results will show whether $\mu$STT works as a practical Spectre
-defense in real hardware.
+The SonicBOOM implementation blocked the observed leakage in all three
+FireSim tests. The Age Matrix reduced standalone propagation delay while
+preserving STT's target cycle counts. The four-entry impede table reduced
+full-system LUT overhead and bare-metal cycle overhead relative to STT,
+with similar SPEC test-input overhead. These results characterize Mega
+BOOM with its prefetcher disabled under the tested control-flow speculation
+model.

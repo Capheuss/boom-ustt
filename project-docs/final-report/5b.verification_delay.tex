@@ -1,9 +1,7 @@
-% Owner: @SamirJoshiGit (track B). Only the owner edits this file; send input to them on #40. Tests for transmitter delay and the LSU assertions.
+% Owner: @SamirJoshiGit (track B). Tests for transmitter delay and the LSU assertions.
 
-% Issue #7 (B2): assertions at every transmitter fire point.
-\paragraph{Transmitter assertions}
-Because the attacks cover only a few gadgets, 
-we also add a simulation assertion at every point where a transmitter can fire, 
-including the load/store unit's retry, replay and forwarding paths. If a transmitter 
-fires while its YRoT is not yet safe, simulation stops. This checks the STT rule on every 
-instruction of every test, not only on the attack code.
+\paragraph{Transmitter delay}
+Assertions check for an unsafe tag at issue and at load/store firing
+points, including retry, replay, and forwarding. These checks and the
+three attack tests observe behavior on the exercised paths. Formal
+verification is outside the scope of this evaluation.

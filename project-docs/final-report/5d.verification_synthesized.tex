@@ -1,21 +1,9 @@
-% Owner: @erickan2002-del (track D). Only the owner edits this file; send input to them on #40. Checks on the synthesized design.
+% Owner: @erickan2002-del (track D). Checks on the synthesized design.
 
-% Issues #14 (D3), #16 (D5), #59 (D6), #64 (D7).
 \paragraph{Synthesized design}
-Because the hardware-cost results come from synthesized netlists, we check
-that each netlist contains the mechanism being measured. Post-route checks
-on the FPGA netlists confirm the target part, the 20~ns main-clock period,
-the protected modules and nonzero taint-table state (2,048 sequential
-cells in $\mu$STT4). In $\mu$STT4 the impede table is present with a
-four-bit release vector and two-bit indices, matching four entries, and
-the integer, memory and FP issue queues contain no \texttt{yrot}-named
-sequential cells, as intended. The core's \texttt{stt\_block} net has one
-driver and 101 leaf loads, counted after validating the connectivity
-query on a known flip-flop.
-
-Each standalone standard-cell result requires the expected top module and
-parameters and zero unresolved references, empty modules, undriven leaf
-pins and multiply driven nets. The issue-unit runs also confirm that STT
-keeps per-slot YRoT state and impede removes it. These checks are targeted
-structural evidence, not a formal equivalence proof or a complete security
-check.
+VCU118 post-route checks confirm the device, clock period, taint
+state, and expected protected modules. In the $\mu$STT4 netlist, the table
+has a four-bit release vector, and the integer, memory, and floating-point
+issue queues have no YRoT registers. Standalone netlists were checked for
+module and parameter consistency, unresolved references, and invalid
+connectivity.

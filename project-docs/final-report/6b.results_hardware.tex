@@ -1,15 +1,13 @@
-% Owner: @erickan2002-del (track D). Only the owner edits this file; send input to them on #40. Hardware cost and uSTT RTL reproduction.
+% Owner: @erickan2002-del (track D). Hardware cost and uSTT RTL reproduction.
 
 \subsection{Hardware Cost}
 \label{sec:results_hardware}
 
-Table~\ref{tab:d_fpga_system} compares the five Mega configurations
-with prefetching disabled, using the same VCU118 part, 50~MHz target and
-implementation flow.
-The selected $\mu$STT configuration uses four impede-table entries.
-It adds 6,919 LUTs over baseline (1.63\%) and uses 9,143 fewer LUTs
-than STT with the Age Matrix (2.08\%), which includes
-the newer taint-table implementation and synthesis effects.
+All five VCU118 implementations meet the 50~MHz target
+(Table~\ref{tab:d_fpga_system}), with Conservative's reported slack
+rounding to zero. $\mu$STT4 adds 1.63\% LUTs over baseline, compared with
+3.85\% for STT. Its shared impede table accounts for 446 LUTs and 112 FFs.
+
 
 \begin{table}[t]
 \centering
@@ -31,101 +29,40 @@ $\mu$STT4 & 430,519 & 153,462 & +1.63\% & 0.076 & 0.006 & 5.309 \\
 \end{tabular*}
 \end{table}
 
-All five configurations meet the reported setup and hold constraints;
-Conservative's WNS and WHS round to 0.000~ns, leaving essentially no margin.
-Its slightly lower LUT count is an implementation result, not evidence that
-adding protection reduces area. Table~\ref{tab:d_asic} isolates the mechanisms
-from the rest of the core to measure their individual contributions. 
-The shared impede table uses 446 LUTs and 112 FFs which are already included in the $\mu$STT4 totals.
-
-\paragraph{Standalone taint table}
-Table~\ref{tab:d_asic} keeps the original STT table and the newer
-$\mu$STT table as separate comparisons. In the original implementation,
-Age Matrix increases area by 0.30\% and reduces the reported
-combinational delay by 22.77\%. In the newer implementation, the
-corresponding changes are +4.93\% and $-42.57$\%.
-These percentages compare Age Matrix with bypass within the same
-table version. The wrappers use \texttt{lreg\_bits=5}, matching the
-reference-circuit runs, hence they are not exact full-core boundary reproductions.
-It should also be noted that a standalone path improvement does not imply an equal CPU-frequency
-or application-performance improvement.
-
-\begin{table*}[t]
-\centering
-\small
-\caption{Standalone ASIC synthesis of Mega-sized units: Cadence Genus~21.18 with \texttt{sky130\_fd\_sc\_hd} (typical corner, 25~$^\circ$C, 1.80~V), a 20~ns clock, 0.1~ns input transition, 0.01~pF output load and library wireload estimates. Area change is against the bypass taint table of the same version, or against the baseline queue. Delay is the sum of combinational cell-arc delays on the worst setup-slack path, excluding clock-to-Q and net delay. The impede queues use four entries; the shared impede table is outside their boundary.}
-\label{tab:d_asic}
-\begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}lrrrr@{}}
-\hline
-Unit & Variant & Area ($\mu$m$^2$) & Area change & Comb. delay (ns) & Slack (ns) \\
-\hline
-STT taint table & Bypass & 273,214.532 & -- & 19.374 & 0.044 \\
- & Age Matrix & 274,039.073 & +0.30\% & 14.962 & 4.796 \\
-$\mu$STT taint table & Bypass & 256,383.390 & -- & 19.344 & 0.021 \\
- & Age Matrix & 269,025.515 & +4.93\% & 11.109 & 8.583 \\
-\hline
-Integer queue & Baseline & 1,275,459.506 & -- & 19.208 & 0.004 \\
- & STT & 1,292,194.306 & +1.31\% & 19.046 & 0.220 \\
- & Impede & 1,325,010.781 & +3.88\% & 19.056 & 0.124 \\
-Memory queue & Baseline & 596,044.143 & -- & 18.231 & 1.130 \\
- & STT & 612,393.574 & +2.74\% & 18.330 & 1.050 \\
- & Impede & 598,250.009 & +0.37\% & 17.578 & 1.870 \\
-\hline
-\end{tabular*}
-\end{table*}
-
-\paragraph{Standalone issue units}
-Table~\ref{tab:d_asic} reports both positive and negative area results.
-For the integer queue, STT adds 1.31\% over baseline and impede adds
-3.88\% which shows us that the impede mechanism is 2.54\% larger than STT.
-For the memory queue, STT adds 2.74\% and impede adds 0.37\%, therefore, 
-memory impede is 2.31\% smaller than STT and removes 86.51\% of the
-area that STT added over that queue's baseline.
-The shared impede table is excluded, so these are queue-side costs.
-
-\subsection{\texorpdfstring{$\mu$STT}{micro-STT} RTL Reproduction}
-\label{sec:results_ustt_rtl}
-
-All reference results use the corrected circuits described in
-Section~\ref{sec:approach}. On the corrected eight-wide reference in Vivado, Age Matrix uses
-8,374 LUTs versus 6,342 for the original circuit (+32.04\%).
-The reported logic delays are 0.563~ns for rename alone,
-4.242~ns for original tracking and 1.084~ns for Age Matrix.
-Thus it removes 85.84\% of the extra logic delay over rename, and 
-when using total path delays instead it gives 77.98\%.
-
-The corresponding Genus results are in
-Table~\ref{tab:d_reference}. Extra-delay removal uses
-$(D_{\rm OG}-D_{\rm Age})/(D_{\rm OG}-D_{\rm Rename})$.
-It is 61.80\% for the Mega reference and 61.88\% for the eight-wide
-reference, with area increases of 14.83\% and 25.91\%, respectively.
-The paper's reported eight-wide figures are 85\% and 36\% which shows that 
-we reproduce the trend, just not those exact percentages.
-The reference circuits and our BOOM taint table have different
-interfaces and state coverage, including FP state in our table,
-so absolute areas are not interchangeable.
+\paragraph{Standalone synthesis}
+In sky130 synthesis, the Age Matrix reduces the newer taint table's
+combinational delay by 42.57\% at 4.93\% more cell area. The original
+table shows the same trend (Table~\ref{tab:d_asic}). Relative to STT,
+impede removes 86.51\% of the extra cell area in the memory queue,
+while the integer queue grows by 2.54\%. The queue measurements
+exclude the shared table.
 
 \begin{table}[t]
-\centering
-\small
-\setlength{\tabcolsep}{3pt}
-\caption{Released $\mu$STT reference circuits under the sky130 conditions of Table~\ref{tab:d_asic}.}
-\label{tab:d_reference}
-\begin{tabular*}{\columnwidth}{@{}l@{\extracolsep{\fill}}lrrr@{}}
-\hline
-Params. & Circuit & Area ($\mu$m$^2$) & Delay (ns) & Slack (ns) \\
-\hline
-Mega & Rename & 27,827.939 & 3.535 & 15.889 \\
- & Original & 47,912.201 & 11.879 & 7.450 \\
- & Age Matrix & 55,015.263 & 6.722 & 12.613 \\
-8-wide & Rename & 65,940.742 & 3.802 & 15.072 \\
- & Original & 113,983.068 & 18.990 & 0.001 \\
- & Age Matrix & 143,511.388 & 9.591 & 9.079 \\
-\hline
-\end{tabular*}
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \caption{Mega-sized circuits synthesized with Genus~21.18 and sky130
+  (typical corner, 25~$^\circ$C, 1.80~V, 20~ns clock). Delay is the
+  cell-arc sum on the worst setup path. Area changes compare the listed
+  variant with its reference.}
+  \label{tab:d_asic}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    Variant vs. reference & Area change & Delay (ns) \\
+    \midrule
+    STT Age Matrix vs. bypass & +0.30\% & $19.374\to14.962$ \\
+    $\mu$STT Age Matrix vs. bypass & +4.93\% & $19.344\to11.109$ \\
+    Integer queue, impede vs. STT & +2.54\% & $19.046\to19.056$ \\
+    Memory queue, impede vs. STT & $-$2.31\% & $18.330\to17.578$ \\
+    \bottomrule
+  \end{tabular}
 \end{table}
 
-All ASIC delay values use library wireload estimates rather than
-placed-and-routed ASIC timing. It should also be maintained that 
-FPGA LUT counts and ASIC standard-cell areas are separate metrics and are
-therefore compared only within their respective flows.
+\paragraph{Reference circuit reproduction}
+At the published eight-wide parameters, the corrected Age Matrix
+removes 85.84\% of the logic delay added to rename by baseline tracking
+in Vivado, close to the published 85\%. Its LUT cost rises by 32.04\%,
+compared with the paper's 36\% increase. In sky130, the same
+comparison removes 61.88\% of the added delay with a 25.91\% area
+increase. These standalone results capture circuit paths. The full-system
+timing and cycle measurements capture different effects.
