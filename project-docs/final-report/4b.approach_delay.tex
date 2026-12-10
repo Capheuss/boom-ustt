@@ -3,18 +3,20 @@
 \paragraph{Transmitter delay}
 The conservative configuration holds transmitters while their branch
 masks contain unresolved branches. STT instead checks each transmitter's
-YRoT at issue. Load and store queue retries, replays, and forwarding
-originate from operations that already passed the gate. Assertions check
-safety when these paths fire. The next-line prefetcher has its own request
-path and is disabled in the evaluated configurations.
+YRoT at issue. Retries, replays, and forwarding in the load and store
+queues come only from operations that have already passed this gate, and
+assertions check safety whenever these paths fire. The next-line
+prefetcher sends requests on its own path, so it is disabled in the
+evaluated configurations.
 
 \paragraph{Impede table}
-BOOM implements the impede mechanism with a shared table. A tainted
-transmitter reserves an entry at dispatch or joins an entry with the
-same root. Each queue slot carries a wait bit and an entry index.
-The table checks tags against the VP and broadcasts a release vector,
-so queue slots can request issue in the release cycle without storing or
-comparing YRoTs. An entry tracks its oldest waiter for recovery. If that waiter is
-squashed, every younger waiter on the entry is also squashed. Dispatch stalls if a transmitter
-needs a fresh entry and the table is full. The F2 sweep selected four
-entries: eight reduced full-table stalls but increased total cycles.
+Our BOOM implementation realizes the impede mechanism with a shared table.
+A tainted transmitter reserves an entry at dispatch or joins an existing
+entry with the same root. Each queue slot carries a wait bit and an entry
+index. The table checks tags against the VP and broadcasts a release
+vector, so queue slots can request issue in the release cycle without
+storing or comparing YRoTs. For recovery, each entry tracks its oldest
+waiter, and if that waiter is squashed, every younger waiter on the entry
+is squashed too. Dispatch stalls when a transmitter needs a new entry and
+the table is full. We chose four entries based on an F2 sweep, in which
+eight entries reduced full-table stalls but increased total cycles.

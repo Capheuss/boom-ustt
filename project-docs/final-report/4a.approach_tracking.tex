@@ -4,27 +4,29 @@
 Integer and floating-point physical registers have separate YRoT tables
 at the rename-to-dispatch boundary, where BOOM assigns ROB indices.
 A micro-op takes the youngest valid tag among all its register sources.
-Loads and atomics tag their destinations with their own ROB indices.
-Other instructions propagate their source tag. Within a dispatch group,
-younger instructions see older lanes' tags through a bypass. Only
-dispatched lanes write the tables. Matching older valid lanes decouples
-taint from the dispatch decision, which can stall only a suffix of the
-group, so firing lanes see the same producers as with a fire-based match.
+Loads and atomics tag their destinations with their own ROB indices, and
+other instructions propagate their source tag. Within a dispatch group,
+younger instructions see the tags of older lanes through a bypass, and
+only dispatched lanes write the tables. The bypass matches older valid
+lanes rather than firing lanes, which keeps taint independent of the
+dispatch decision. Because dispatch can stall only a suffix of the group,
+the lanes that fire still see the same producers as a fire-based match
+would give them.
 
 \paragraph{Visibility point and recovery}
 The ROB keeps a pending bit for each unresolved branch, and the oldest set
-bit, found in circular ROB order, is the VP. Once that branch resolves, the
+bit in circular ROB order is the VP. Once that branch resolves, the
 transmitters it was holding can issue in the next cycle. Every cycle, table
 entries whose tags have become safe are cleared, so a tag is always gone
 before its ROB slot can be reused. A misprediction therefore needs no
-snapshot since surviving registers keep their tags and squashed destinations
-are overwritten on reallocation, whereas a full flush simply clears both
+snapshot. Surviving registers keep their tags, and squashed destinations
+are overwritten when they are reallocated. A full flush simply clears both
 tables.
 
 \paragraph{Age Matrix}
-The baseline bypass chains tag comparisons across dispatch lanes. The Age
-Matrix compares source tags in parallel with dependency detection. Each lane
-follows its same-group dependencies and selects the youngest reachable tag.
-A reachable load in the group supplies its own ROB index because it is
-younger than any tag already in the table. The Chisel port shares the same
-tables, updates, and clearing logic with the bypass.
+The STT bypass chains tag comparisons from one dispatch lane to the next,
+whereas the Age Matrix compares source tags in parallel with dependency
+detection. Each lane follows its same-group dependencies and selects the
+youngest reachable tag. A reachable load in the group supplies its own ROB
+index, because it is younger than any tag already in the table. Our Chisel
+port shares its tables, table updates, and clearing logic with the bypass.

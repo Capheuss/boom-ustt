@@ -2,19 +2,21 @@
 
 \paragraph{Security and performance}
 We run all five Mega BOOM configurations with prefetching disabled on AWS F2
-using FireSim~\cite{Karandikar:FireSim:2018}. They share the same memory timing
-model and 50~MHz FPGA target. The bare-metal Spectre v1, v2, and return stack
-buffer (RSB) tests each attempt to recover a 26-byte secret. The baseline
-establishes that each test can leak under FireSim's memory timing.
+using FireSim~\cite{Karandikar:FireSim:2018}. Every run shares the same
+memory timing model and 50~MHz FPGA target. The bare-metal Spectre v1, v2,
+and return stack buffer (RSB) tests each try to recover a 26-byte secret,
+and running them on the baseline confirms that each test can leak under
+FireSim's memory timing.
 
 We measure target cycles and retired instructions for CoreMark, Dhrystone,
 eight riscv-tests benchmarks, and all ten SPEC CPU2017 integer rate
-benchmarks~\cite{SPEC:CPU2017}. Bare-metal runs use architectural counters.
-SPEC runs use Linux performance events around each benchmark, counting user
-and kernel execution. IPC is retired instructions divided by target cycles.
-We normalize both metrics to the corresponding FireSim baseline workload.
-FireSim is cycle-exact: reloading the baseline image at the end of the
-session reproduced every bare-metal cycle count and attack result exactly.
-The SPEC runs use test inputs and custom compiler flags, so we report the
-ratios as research estimates. Verilator provides the functional and directed
-checks in Section~\ref{sec:verification}.
+benchmarks~\cite{SPEC:CPU2017}. Bare-metal runs read architectural
+counters, while SPEC runs use Linux performance events around each
+benchmark and count both user and kernel execution. IPC is retired
+instructions divided by target cycles, and we normalize both metrics to the
+same workload on the FireSim baseline. Reloading the baseline image at the
+end of the session reproduced every bare-metal cycle count and attack
+result exactly, which confirmed that FireSim stayed cycle-exact. Because the
+SPEC runs use test inputs and custom compiler flags, we report their ratios
+as research estimates. The functional and directed checks in
+Section~\ref{sec:verification} run in Verilator.

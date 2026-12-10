@@ -4,9 +4,10 @@
 \label{sec:results_hardware}
 
 All five VCU118 implementations meet the 50~MHz target
-(Table~\ref{tab:d_fpga_system}), with Conservative's reported slack
-rounding to zero. $\mu$STT4 adds 1.63\% LUTs over baseline, compared with
-3.85\% for STT. Its shared impede table accounts for 446 LUTs and 112 FFs.
+(Table~\ref{tab:d_fpga_system}), although Conservative's reported slack
+rounds to zero. $\mu$STT4 adds 1.63\% LUTs over the baseline, compared
+with 3.85\% for STT, and its shared impede table accounts for 446 LUTs and
+112 FFs.
 
 
 \begin{table}[t]
@@ -34,8 +35,8 @@ In sky130 synthesis, the Age Matrix reduces the newer taint table's
 combinational delay by 42.57\% at 4.93\% more cell area. The original
 table shows the same trend (Table~\ref{tab:d_asic}). Relative to STT,
 impede removes 86.51\% of the extra cell area in the memory queue,
-while the integer queue grows by 2.54\%. The queue measurements
-exclude the shared table.
+while the integer queue grows by 2.54\%. Neither queue measurement
+includes the shared table.
 
 \begin{table}[t]
   \centering
@@ -64,5 +65,6 @@ removes 85.84\% of the logic delay added to rename by baseline tracking
 in Vivado, close to the published 85\%. Its LUT cost rises by 32.04\%,
 compared with the paper's 36\% increase. In sky130, the same
 comparison removes 61.88\% of the added delay with a 25.91\% area
-increase. These standalone results capture circuit paths. The full-system
-timing and cycle measurements capture different effects.
+increase. These standalone results isolate individual circuit paths,
+so they do not predict the full-system timing and cycle results, which
+capture different effects.

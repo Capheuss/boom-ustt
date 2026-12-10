@@ -1,12 +1,12 @@
 % Owner: @vinle0 (track C). Functional regression and the attack tests.
 
 \paragraph{Functional regression}
-Small and Medium provided development coverage through Verilator,
-including RISC-V ISA tests, benchmarks, and Medium Spike co-simulation.
-All five prefetch-off Mega configurations built in Verilator, passed the
-RISC-V ISA tests, and matched Spike at each committed instruction.
-For each configuration, the switches-off check compared generated
-Verilog with the stock Chipyard~1.15.0 Mega BOOM core configured with
-prefetching disabled. The Verilog matched after normalizing source
-locations. The four-entry $\mu$STT configuration also passed all six
-directed cases for transmitter delay.
+Small and Medium provided development coverage in Verilator through the
+RISC-V ISA tests, benchmarks, and Spike co-simulation on Medium. All five
+prefetch-off Mega configurations built in Verilator, passed the RISC-V ISA
+tests, and matched Spike at every committed instruction. For each
+configuration, the switches-off check compared the generated Verilog with
+the stock Chipyard~1.15.0 Mega BOOM core with prefetching disabled, and the
+Verilog matched once source locations were normalized. The four-entry
+$\mu$STT configuration also passed all six directed cases for transmitter
+delay.

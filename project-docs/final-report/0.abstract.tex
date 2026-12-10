@@ -1,15 +1,16 @@
 % Owner: @vinle0.
 
 \begin{abstract}
-We implement Speculative Taint Tracking (STT) and its hardware refinements,
-the Age Matrix and impede mechanism, in SonicBOOM, an out-of-order RISC-V
-core. In cycle-accurate FireSim runs on AWS F2, Spectre v1, v2, and return
-stack buffer tests leak on the baseline and recover no bytes confidently
-on any of the four protected configurations. With prefetching disabled,
-$\mu$STT uses 1.139$\times$ the baseline cycles on ten bare-metal workloads,
-compared with 1.170$\times$ for STT. Both use about 1.28$\times$ baseline
-cycles on ten SPEC CPU2017 integer test workloads. At a 50~MHz target on
-VCU118, $\mu$STT adds 1.63\% LUTs over baseline, compared with 3.85\% for STT.
-Standalone synthesis shows how the Age Matrix reduces taint propagation
-delay and how centering the wait logic in an impede table changes issue-queue area.
+We implement Speculative Taint Tracking (STT) in SonicBOOM, an out-of-order
+RISC-V core, together with the two hardware refinements proposed by $\mu$STT,
+the Age Matrix and the impede mechanism. In cycle-accurate FireSim runs on
+AWS F2, Spectre v1, v2, and return stack buffer tests leak on the baseline,
+but none of the four protected configurations recovers any byte confidently.
+With prefetching disabled, $\mu$STT uses 1.139$\times$ the baseline cycles
+on ten bare-metal workloads, compared with 1.170$\times$ for STT. Both use
+about 1.28$\times$ the baseline cycles on ten SPEC CPU2017 integer test
+workloads. At a 50~MHz target on VCU118, $\mu$STT adds 1.63\% LUTs over the
+baseline, compared with 3.85\% for STT. Standalone synthesis shows how the
+Age Matrix shortens taint propagation delay and how moving the wait logic
+into a shared impede table changes issue-queue area.
 \end{abstract}

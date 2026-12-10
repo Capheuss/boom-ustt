@@ -3,9 +3,9 @@
 \paragraph{Hardware cost}
 We synthesize, place, and route all five Mega configurations in
 Vivado~2023.2.2 for the VCU118's \texttt{xcvu9p-flga2104-2L-e} at
-50~MHz. The full-system measurements cover utilization, timing, and
-vectorless power. Standalone sky130 synthesis compares taint
-propagation circuits and Mega-sized integer and memory queues. The
-queue boundary includes wakeup logic and excludes the shared impede
-table. We also synthesize the released eight-wide rename circuits
-after minimal corrections required to pass their testbenches.
+50~MHz and report utilization, timing, and vectorless power for the full
+system. Standalone sky130 synthesis compares the taint propagation
+circuits and Mega-sized integer and memory queues. The queue boundary
+includes wakeup logic but excludes the shared impede table. We also
+synthesize $\mu$STT's released eight-wide rename circuits after making the
+minimal corrections they needed to pass their own testbenches.

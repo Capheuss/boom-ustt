@@ -4,14 +4,15 @@
 \label{sec:threat}
 
 We adopt STT's control-flow speculation model~\cite{Yu:STT:2019,Chen:uSTT:2025}.
-The attacker can induce branch mispredictions and observe effects through
-microarchitectural channels. The defense protects data returned by loads
-that may still be squashed by an older branch. Non-speculatively accessed
+The attacker can induce branch mispredictions and observe their effects
+through microarchitectural channels. The defense protects data returned by
+loads that an older branch may still squash. Non-speculatively accessed
 data, speculative store bypass, exception-based attacks, and physical
 attacks are outside this model.
 
-Our bare-metal tests place attacker and victim in one address space,
+Our bare-metal tests place the attacker and victim in one address space,
 modeling a software sandbox. They exercise Spectre v1, Spectre v2, and the
-return stack buffer variant, observing the L1 data cache. A baseline leak
-establishes that the test works. A protected result measures leakage on
-that test and under those conditions.
+return stack buffer variant, and they observe leakage through the L1 data
+cache. A leak on the baseline shows that a test works, so a result on a
+protected configuration describes leakage only for that test and under
+those conditions.
