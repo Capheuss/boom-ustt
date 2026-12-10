@@ -9,6 +9,15 @@ loads~\cite{Yu:STT:2019}, and $\mu$STT reduces its implementation
 cost~\cite{Chen:uSTT:2025}. The original $\mu$STT evaluation used gem5 on
 AArch64 and a standalone rename circuit. We integrate both refinements into
 the SonicBOOM (BOOMv3) RTL~\cite{Zhao:SonicBOOM:2020} in
-Chipyard~1.15.0~\cite{Amid:Chipyard:2020}. We compare attack outcomes and
-target-cycle costs on an FPGA, measure full-system implementation cost,
-and synthesize individual circuits to attribute hardware differences.
+Chipyard~1.15.0~\cite{Amid:Chipyard:2020}. Our contributions are:
+\begin{itemize}
+  \item STT, the $\mu$STT Age Matrix and an impede table integrated into
+    SonicBOOM RTL, moving $\mu$STT's mechanisms from gem5 and a standalone
+    circuit into a complete, synthesizable core.
+  \item A security and performance evaluation on AWS F2 with FireSim:
+    Spectre v1, v2 and RSB, bare-metal benchmarks, and ten SPEC CPU2017
+    integer benchmarks under Linux.
+  \item Hardware cost in a complete system on the VCU118 and in standalone
+    sky130 synthesis, including a reproduction of $\mu$STT's released
+    rename circuits.
+\end{itemize}

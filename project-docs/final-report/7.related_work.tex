@@ -3,6 +3,12 @@
 \section{Related Work}
 \label{sec:related_work}
 
+STT's successors relax or extend its protection. Speculative
+Data-Oblivious Execution~\cite{Yu:SDO:2020} lets some transmitters execute
+safely under speculation with data-oblivious variants, and Speculative
+Privacy Tracking~\cite{Choudhary:SPT:2021} extends protection to secrets that
+are accessed non-speculatively. Both build on the same youngest-root taint
+tracking we implement.
 SSE-RV~\cite{sabbagh2021secure} protects SonicBOOM by controlling dispatch
 and cache refills when a speculative load has a tainted address.
 SpecLFB~\cite{Cheng:SpecLFB:2024} isolates speculative load effects with a

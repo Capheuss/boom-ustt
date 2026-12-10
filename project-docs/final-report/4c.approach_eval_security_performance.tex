@@ -13,6 +13,8 @@ benchmarks~\cite{SPEC:CPU2017}. Bare-metal runs use architectural counters.
 SPEC runs use Linux performance events around each benchmark, counting user
 and kernel execution. IPC is retired instructions divided by target cycles.
 We normalize both metrics to the corresponding FireSim baseline workload.
+FireSim is cycle-exact: reloading the baseline image at the end of the
+session reproduced every bare-metal cycle count and attack result exactly.
 The SPEC runs use test inputs and custom compiler flags, so we report the
 ratios as research estimates. Verilator provides the functional and directed
 checks in Section~\ref{sec:verification}.

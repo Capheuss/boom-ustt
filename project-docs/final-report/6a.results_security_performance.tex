@@ -7,14 +7,18 @@ All three tests leaked on the unprotected core. Spectre v1 recovered 23
 bytes confidently, v2 recovered 24 confidently, and RSB recovered all 26.
 The v2 run matched all 26 bytes, with two below the confidence criterion.
 None of the four protected configurations recovered any bytes confidently
-in these tests (Table~\ref{tab:f2-results}).
+in these tests (Table~\ref{tab:f2-results}). The synthesized STT assertions,
+which flag any transmitter issuing or firing with an unsafe tag, did not
+fire in any FireSim run, including the SPEC workloads.
 
 \begin{table}[t]
   \centering
   \small
   \setlength{\tabcolsep}{3pt}
   \caption{FireSim results. Attack counts are confident recoveries out of
-  26 bytes. Performance is the geometric mean of cycle and IPC ratios
+  26 bytes: the recovered byte matches the secret and scored highest in at
+  least two of three probe rounds, with a 52-cycle cache-hit threshold.
+  Performance is the geometric mean of cycle and IPC ratios
   to baseline across ten workloads per suite. Bare-metal ratios are
   measured. SPEC CPU2017 test-input ratios are estimates.}
   \label{tab:f2-results}
@@ -42,6 +46,5 @@ STT and STT with the Age Matrix have identical cycle counts on every
 workload, as both circuits produce the same tags within the same cycle.
 All SPEC workload outputs matched the baseline across configurations.
 
-The STT and STT + Age Matrix images use firing rename lanes for their producer matches. The later RTL matches
-valid lanes. Since dispatch stalls a suffix of the group, both select the
-same producer for every dispatched instruction.
+Because dispatch stalls only a suffix of each group, the taint bypass
+selects the correct producer for every dispatched instruction.

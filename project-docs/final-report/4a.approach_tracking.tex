@@ -8,16 +8,18 @@ Loads and atomics tag their destinations with their own ROB indices.
 Other instructions propagate their source tag. Within a dispatch group,
 younger instructions see older lanes' tags through a bypass. Only
 dispatched lanes write the tables. Matching older valid lanes decouples
-taint from the dispatch decision: dispatch can stall only a suffix of the
+taint from the dispatch decision, which can stall only a suffix of the
 group, so firing lanes see the same producers as with a fire-based match.
 
 \paragraph{Visibility point and recovery}
-Pending bits in the ROB track unresolved branches. The oldest set bit,
-selected in circular ROB order, supplies the VP. Resolving that branch can
-release transmitters in the following cycle. Safe tags clear every cycle
-before their ROB slots can be reused. Surviving registers keep their tags
-on misprediction, and reallocation overwrites any discarded destination's
-tag. A full flush clears both tables.
+The ROB keeps a pending bit for each unresolved branch, and the oldest set
+bit, found in circular ROB order, is the VP. Once that branch resolves, the
+transmitters it was holding can issue in the next cycle. Every cycle, table
+entries whose tags have become safe are cleared, so a tag is always gone
+before its ROB slot can be reused. A misprediction therefore needs no
+snapshot since surviving registers keep their tags and squashed destinations
+are overwritten on reallocation, whereas a full flush simply clears both
+tables.
 
 \paragraph{Age Matrix}
 The baseline bypass chains tag comparisons across dispatch lanes. The Age
