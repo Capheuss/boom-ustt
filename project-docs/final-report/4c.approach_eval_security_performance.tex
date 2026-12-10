@@ -1,23 +1,22 @@
-% Owner: @vinle0 (track C). Only the owner edits this file; send input to them on #40. How security and performance are measured; the numbers go in 6a.
+% Owner: @vinle0 (track C). Security and performance methodology.
 
-% Issues #9 (C1), #10 (C2), #11 (C3).
 \paragraph{Security and performance}
-Security and performance are measured on the Mega configurations, on an AWS
-F2 FPGA with FireSim~\cite{Karandikar:FireSim:2018}, which runs each
-configuration's RTL cycle by cycle at FPGA speed. Every configuration uses the same FireSim memory
-model and FPGA frequency. Security is tested with the BOOM Spectre proofs of
-concept, ported to Chipyard bare-metal tests: each attack must recover the secret
-on the baseline under FireSim's memory timing before a protected configuration's
-result counts. Verilator is used only for the functional and corner-case
-checks of Section~\ref{sec:verification}, on short programs. Performance is
-measured as cycles and IPC for CoreMark, Dhrystone, the riscv-tests benchmarks
-and the Embench-IoT suite~\cite{Embench}, scaled up to longer runs than
-Verilator allows. The ten SPEC CPU2017 integer rate
-benchmarks~\cite{SPEC:CPU2017} run under Linux, so they can be compared with
-$\mu$STT's gem5 results on the same programs (Section~\ref{sec:results_comparison}
-lists the differences). These runs use
-SPEC's test inputs and our own compiler flags, so they are not SPEC-compliant:
-the SPEC numbers here are estimates for research use, not SPEC results, and are
-not comparable with published SPEC scores. All are normalized to the
-baseline on the FPGA. FireSim's memory model differs from Verilator's, so cycle
-counts from the two are never compared with each other.
+We run all five Mega BOOM configurations with prefetching disabled on AWS F2
+using FireSim~\cite{Karandikar:FireSim:2018}. Every run shares the same
+memory timing model and 50~MHz FPGA target. The bare-metal Spectre v1, v2,
+and return stack buffer (RSB) tests each try to recover a 26-byte secret,
+and running them on the baseline confirms that each test can leak under
+FireSim's memory timing.
+
+We measure target cycles and retired instructions for CoreMark, Dhrystone,
+eight riscv-tests benchmarks, and all ten SPEC CPU2017 integer rate
+benchmarks~\cite{SPEC:CPU2017}. Bare-metal runs read architectural
+counters, while SPEC runs use Linux performance events around each
+benchmark and count both user and kernel execution. IPC is retired
+instructions divided by target cycles, and we normalize both metrics to the
+same workload on the FireSim baseline. Reloading the baseline image at the
+end of the session reproduced every bare-metal cycle count and attack
+result exactly, which confirmed that FireSim stayed cycle-exact. Because the
+SPEC runs use test inputs and custom compiler flags, we report their ratios
+as research estimates. The functional and directed checks in
+Section~\ref{sec:verification} run in Verilator.

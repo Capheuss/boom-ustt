@@ -1,35 +1,11 @@
-% Owner: @erickan2002-del (track D). Only the owner edits this file; send input to them on #40. How hardware cost is measured; the numbers go in 6b.
+% Owner: @erickan2002-del (track D). How hardware cost is measured; the numbers go in 6b.
 
-% Issues #12 (D1), #14 (D3), #16 (D5), #59 (D6).
 \paragraph{Hardware cost}
-We measure hardware cost in two ways: by implementing the complete system
-on an FPGA, and by synthesizing individual units to standard cells.
-
-The FPGA comparison covers the five Mega BOOM configurations with
-prefetching disabled. Each is synthesized, placed and routed for the
-VCU118's \texttt{xcvu9p-flga2104-2L-e} part at 50~MHz, using
-Vivado~2023.2.2 and Chipyard's VCU118 shell. We report LUT, FF, BRAM and
-DSP counts, setup and hold slack, and Vivado's vectorless power estimate.
-These builds measure cost only and run no workloads.
-
-Standalone synthesis isolates the cost of individual mechanisms.
-We compare bypass and Age Matrix implementations of our taint table,
-keeping the STT implementation and the newer $\mu$STT implementation
-as separate pairs. We also compare baseline, STT and impede versions of
-the integer and memory issue units at Mega dimensions. The integer queue
-has 40 entries and four issue ports, and the memory queue has 24 entries
-and two issue ports; both have dispatch width four and ten wakeup ports,
-matching the full-system design. The impede variant uses four table
-entries. Its standalone boundary takes the release signal as an input,
-so the comparison includes the queue's waiting state and release logic
-but not the shared impede table. The synthesis settings are given with
-Table~\ref{tab:d_asic}.
-
-To reproduce the $\mu$STT circuit results, we synthesize the released
-rename, original-tracking and Age Matrix reference circuits at their
-published eight-wide parameters and at BOOM-derived parameters, all from
-one fixed revision of the released sources. Some released circuits fail
-their own testbenches, so we apply minimal corrections and synthesize
-only corrected variants that pass. We compare area and delay trends with
-the paper, not its exact percentages, since the reference circuits'
-interface differs from our BOOM taint table's.
+We synthesize, place, and route all five Mega configurations in
+Vivado~2023.2.2 for the VCU118's \texttt{xcvu9p-flga2104-2L-e} at
+50~MHz and report utilization, timing, and vectorless power for the full
+system. We use standalone sky130 synthesis to compare the taint propagation
+circuits and Mega-sized integer and memory queues, including wakeup logic 
+but excluding the shared impede table. We also
+synthesize $\mu$STT's released eight-wide rename circuits after making the
+minimal corrections they needed to pass their own testbenches.

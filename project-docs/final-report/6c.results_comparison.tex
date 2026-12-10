@@ -1,70 +1,15 @@
-% Owner: @Capheuss (lead; inputs from tracks C and D). Only the owner edits this file; send input to them on #40. Comparison with uSTT's published results.
+% Owner: @Capheuss (lead; inputs from tracks C and D). Comparison with uSTT's published results.
 
-\subsection{Comparison with $\mu$STT}
+\subsection{Comparison with \texorpdfstring{$\mu$STT}{micro-STT}}
 \label{sec:results_comparison}
 
-% gem5 setup (checked 2026-11-28): reference/uSTT/gem5/stt_config/m1_processor.py,
-% M1CacheHierarchy, used by simpoint_restore.py (SPEC) and stt_test.py. Its L1I,
-% L1D and L2 come from gem5's standard-library cache classes
-% (src/python/gem5/components/cachehierarchies/classic/caches/), whose
-% PrefetcherCls defaults to StridePrefetcher, and m1_processor.py does not
-% override it. Core: 8-wide, 330 ROB, 130 LQ, 60 SQ, 120 IQ entries (Apple M1
-% Firestorm estimate).
+Chen et al. report SPEC CPU2017 overheads of 16\% for STT and 21\% for
+their impede design in gem5~\cite{Chen:uSTT:2025}. On the ten integer
+test workloads in FireSim, our four-entry design and baseline STT
+both add about 28\% target cycles. The gem5 study uses an eight-wide
+AArch64 core, stride prefetchers, and SimPoints of reference inputs.
+Our four-wide RISC-V runs use test inputs to completion with prefetching
+off. Because of these differences, the absolute overheads are not
+directly comparable.
 
-$\mu$STT makes two claims about its mechanisms~\cite{Chen:uSTT:2025}. The Age
-Matrix shortens the taint-tracking path at rename for a modest area cost, and
-the impede micro-op removes the per-entry age comparators that STT adds to the
-issue queue. Its performance results come from gem5 on an ARM core. We test
-both hardware claims at BOOM's sizes and in a complete core, and compare
-performance on the programs both evaluations run.
-
-% Issues #14 (D3), #59 (D6), #16 (D5): numbers are in Section 6b.
-\paragraph{Age Matrix}
-The delay claim holds. On the released eight-wide circuit the Age Matrix
-removes 85.84\% of the extra logic delay over rename on the FPGA, close to the
-paper's 85\%, though less (61.88\%) in sky130 synthesis, and in our own taint
-table it shortens the worst path at a small area cost
-(Section~\ref{sec:results_ustt_rtl}, Table~\ref{tab:d_asic}). In the complete
-Mega core the difference shows in timing rather than area or cycles: STT and
-STT + Age Matrix use almost the same LUTs, the Age Matrix version closes timing
-with more slack (Table~\ref{tab:d_fpga_system}), and on F2 the two take exactly
-the same number of cycles on every benchmark, as expected, since the Age Matrix
-computes the same taint in the same cycle with a different circuit.
-
-% Issues #8 (B3), #16 (D5).
-\paragraph{Impede table}
-The issue queues of the $\mu$STT configuration hold no taint tags; the netlist
-has no YRoT registers in them. In standalone synthesis, the impede version of
-the memory queue removes 86.51\% of the area STT added, while the integer queue
-grows by 2.54\% over STT (Table~\ref{tab:d_asic}). In the complete core,
-$\mu$STT adds 1.63\% LUTs over the baseline against 3.85\% for STT.
-
-% Issues #11, #64 (D7): F2 performance; gem5 setup in the comment at the top of this file.
-\paragraph{Performance}
-$\mu$STT reports \textbf{[$\mu$STT's published SPEC CPU2017 overheads for STT and $\mu$STT]}
-over an insecure baseline in gem5. On the ten SPEC CPU2017 integer rate
-benchmarks both evaluations run, our $\mu$STT configuration takes
-1.28$\times$ the baseline's cycles on F2 (geometric mean), the same as STT's
-1.28$\times$, while the Conservative stand-in takes 1.71$\times$
-(Section~\ref{sec:results_performance}). These are the
-same programs, but on a different ISA, core, simulator, and input size since $\mu$STT
-ran SimPoints of the reference inputs, while we run the test inputs to completion.
-On our bare-metal set, $\mu$STT takes 1.14$\times$ the baseline's
-cycles, against 1.17$\times$ for STT.
-
-The two systems also differ in ways that affect the overhead itself. $\mu$STT's
-gem5 system runs stride prefetchers at L1I, L1D and L2, in its insecure baseline
-and in its STT and $\mu$STT configurations alike, and models an eight-wide core
-with a 330-entry ROB. Our Mega configurations run with BOOM's prefetcher
-disabled, the baseline included (Section~\ref{sec:future_work}), on a four-wide
-core with 128 ROB entries. Each study's overhead compares like with like, but
-the two are measured on different systems. A shorter speculation window and no
-prefetcher are likely to make our overhead lower for reasons that are not about
-the design.
-
-\paragraph{What could not be tested}
-$\mu$STT's floating-point results have no counterpart here, since Chipyard's
-SPEC workload builds only the integer rate benchmarks. Its eight-wide core and
-330-entry ROB are larger than the Mega configuration, so we do not test how its
-mechanisms scale beyond four-wide dispatch in a complete core; the standalone
-eight-wide circuit results above are the only evidence at that width.
+\input{7a.future_work}

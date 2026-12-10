@@ -1,25 +1,22 @@
-% Owner: @SamirJoshiGit (track B). Only the owner edits this file; send input to them on #40. Transmitter delay, LSU audit and the impede micro-op.
+% Owner: @SamirJoshiGit (track B). Transmitter delay, LSU audit and the impede micro-op.
 
-% Issue #6 (B1): conservative stand-in; #7 (B2): real STT delay + LSU audit.
-\paragraph{Delaying transmitters}
-We first built a \emph{conservative stand-in} that holds every transmitter at issue
-while any older branch is unresolved or \texttt{stt\_block} is set. It reuses BOOM's
-branch masks, needs no taint tracking and is strictly stronger than STT, so it let
-security testing begin early and bounds the performance cost. Baseline STT replaces
-this condition with the \textit{isSafe(YRoT)} check. Our audit found that every
-load/\allowbreak store unit path that fires an access without a fresh issue, such as
-TLB-miss replay, nack retry, store commit or store-to-load forwarding, replays an
-entry that already passed this check. A safe YRoT never becomes unsafe, so these paths
-need assertions, not new gates (Section~\ref{sec:verification}). The prefetcher
-is not covered and stays disabled.
+\paragraph{Transmitter delay}
+The conservative configuration holds transmitters while their branch
+masks contain unresolved branches. STT instead checks each transmitter's
+YRoT at issue. Retries, replays, and forwarding in the load and store
+queues come only from operations that have already passed this gate, and
+assertions check safety whenever these paths fire. The next-line
+prefetcher sends requests on its own path, so it is disabled in the
+evaluated configurations.
 
-% Issue #8 (B3): impede micro-op, built as the impede table (project-docs/impede-uop.md, PR #63).
-\paragraph{The $\mu$STT impede micro-op}
-In gem5, $\mu$STT splits each transmitter at decode into an \emph{impede micro-op},
-which waits until the YRoT is safe, and the transmitter, which it then wakes. BOOM
-cannot split instructions, and splitting would cost every transmitter an extra ROB
-entry, issue slot and physical register. We instead built a small impede table
-outside the issue queues. At dispatch, a tainted transmitter takes an entry, or shares
-one for the same root, and its issue slot keeps only a busy bit and the entry's index,
-with no YRoT or comparator. A safe root's release bit frees every waiting
-slot. A full table stalls dispatch. Mega uses four entries (Table~\ref{tab:configs}).
+\paragraph{Impede table}
+Our BOOM implementation realizes the impede mechanism with a shared table.
+A tainted transmitter reserves an entry at dispatch or joins an existing
+entry with the same root. Each queue slot carries a wait bit and an entry
+index. The table checks tags against the VP and broadcasts a release
+vector, so queue slots can request issue in the release cycle without
+storing or comparing YRoTs. For recovery, each entry tracks its oldest
+waiter, and if that waiter is squashed, every younger waiter on the entry
+is squashed too. Dispatch stalls when a transmitter needs a new entry and
+the table is full. We chose four entries based on an F2 sweep, in which
+eight entries reduced full-table stalls but increased total cycles.

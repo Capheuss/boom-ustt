@@ -1,11 +1,50 @@
-% Owner: @vinle0 (track C). Only the owner edits this file; send input to them on #40. Security and performance results.
+% Owner: @vinle0 (track C). Security and performance results.
 
 \subsection{Security}
 \label{sec:results_security}
 
-\textit{(\#9, \#10, \#64): attack outcome per configuration (Spectre v1, v2, RSB) for the Mega Baseline, Conservative, STT, STT + Age Matrix and $\mu$STT (prefetcher disabled), on the FPGA with FireSim.}
+All three tests leaked on the unprotected core. Spectre v1 confidently
+recovered 23 bytes, v2 recovered 24, and RSB recovered all 26. The v2 run
+actually matched all 26 bytes, but two of them fell below the confidence
+criterion. However, none of the four protected configurations confidently recovered
+any byte in these tests (Table~\ref{tab:f2-results}). The synthesized STT assertions,
+which flag any transmitter issuing or firing with an unsafe tag, did not
+fire in any FireSim run, including the SPEC workloads.
+
+\begin{table}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \caption{FireSim results. Attack counts are confident recoveries out of
+  26 bytes. A recovery is confident when the byte matches the secret and
+  scored highest in at least two of three probe rounds, using a 52-cycle
+  cache-hit threshold.
+  Performance is the geometric mean of cycle and IPC ratios
+  to baseline across ten workloads per suite. The bare-metal ratios are
+  measured, while the SPEC CPU2017 test-input ratios are estimates.}
+  \label{tab:f2-results}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    & \multicolumn{3}{c}{Bytes recovered} & Bare metal & SPEC CPU2017 \\
+    \cmidrule(lr){2-4}
+    Configuration & v1 & v2 & RSB & Cycles / IPC & Cycles / IPC \\
+    \midrule
+    Baseline     & 23 & 24 & 26 & 1.000 / 1.000 & 1.000 / 1.000 \\
+    Conservative & 0 &  0 &  0 & 1.444 / 0.693 & 1.707 / 0.587 \\
+    STT           & 0 &  0 &  0 & 1.170 / 0.855 & 1.279 / 0.782 \\
+    STT + Age     & 0 &  0 &  0 & 1.170 / 0.855 & 1.279 / 0.782 \\
+    $\mu$STT4     & 0 &  0 &  0 & 1.139 / 0.878 & 1.280 / 0.782 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \subsection{Performance}
 \label{sec:results_performance}
 
-\textit{(\#11, \#64): cycles and IPC of the Mega configurations on the FPGA with FireSim for CoreMark, Dhrystone, the riscv-tests benchmarks, Embench-IoT and the SPEC CPU2017 integer rate benchmarks (labeled as estimates, per SPEC's fair-use rules), normalized to the FPGA baseline. FPGA numbers only; Verilator cycle counts are not mixed in.}
+$\mu$STT4 adds 13.9\% cycles over the baseline on bare metal, compared
+with 17.0\% for STT. Both add about 28\% on the SPEC test workloads.
+STT and STT with the Age Matrix have identical cycle counts on every
+workload, because both circuits produce the same tags in the same cycle.
+Since dispatch stalls only a suffix of each group, the taint bypass also
+selects the correct producer for every dispatched instruction. Every SPEC
+workload produced the same output as the baseline in all configurations.

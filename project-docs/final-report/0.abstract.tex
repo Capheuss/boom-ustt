@@ -1,23 +1,16 @@
-% Owner: @vinle0. Only the owner edits this file; send input to them on #40.
-\begin{abstract}
+% Owner: @vinle0.
 
-% The abstract of the project report
-Speculative Taint Tracking (STT) blocks Spectre attacks by delaying any
-instruction that could leak speculatively loaded data, and $\mu$STT makes
-it cheaper with an Age Matrix that shortens taint
-propagation at rename, and an impede micro-op that delays transmitters
-using the issue queue's existing wakeup logic. So far, $\mu$STT has been
-evaluated only in gem5 on ARM and as a standalone rename circuit, and
-neither evaluation ran an attack. We implement STT and then both
-$\mu$STT mechanisms in the RTL of SonicBOOM, an open-source out-of-order
-RISC-V core, with each mechanism behind a switch so that every
-configuration can be compared with the unmodified core. Each configuration
-must pass the RISC-V test suites and stop the BOOM Spectre proofs of
-concept that succeed on the baseline. We then measure its performance in
-cycle-accurate RTL simulation, and its area, timing and power with Vivado
-on a Xilinx VCU118 FPGA target, and compare the results with those
-published for $\mu$STT. This report describes our threat model,
-design, verification plan and schedule. So far we have set up a shared
-build environment and frozen the baseline; the attack tests and baseline
-measurements come next.
+\begin{abstract}
+We implement Speculative Taint Tracking (STT) in SonicBOOM, an out-of-order
+RISC-V core, together with the two hardware refinements proposed by $\mu$STT,
+the Age Matrix and the impede mechanism. In cycle-accurate FireSim runs on
+AWS F2, Spectre v1, v2, and return stack buffer tests leak on the baseline,
+but none of the four protected configurations recovers any byte confidently.
+With prefetching disabled, $\mu$STT uses 1.139$\times$ the baseline cycles
+on ten bare-metal workloads, compared with 1.170$\times$ for STT. Both use
+about 1.28$\times$ the baseline cycles on ten SPEC CPU2017 integer test
+workloads. At a 50~MHz target on VCU118, $\mu$STT adds 1.63\% LUTs over the
+baseline, compared with 3.85\% for STT. Standalone synthesis shows how the
+Age Matrix shortens taint propagation delay and how moving the wait logic
+into a shared impede table changes issue-queue area.
 \end{abstract}

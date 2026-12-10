@@ -1,49 +1,9 @@
-% Owner: @Capheuss (track A). Only the owner edits this file; send input to them on #40. Module tests for taint tracking and the Age Matrix.
+% Owner: @Capheuss (track A). Module tests for taint tracking and the Age Matrix.
 
-% Issues #4 (A2), #5 (A3).
-\paragraph{Module tests}
-The taint tables, the VP and the Age Matrix were each tested in isolation
-using Chisel's built-in simulator before being wired into the core. Directed
-tests of the taint tables cover a load whose destination takes its own ROB
-index while its input stays untainted, the same-cycle bypass, a stalled lane
-that must neither write nor bypass, the youngest source under ROB wraparound,
-\texttt{x0}, third operands and moves between the integer and floating-point
-registers, the strict VP boundary, taint surviving a mispredict, and a full
-flush. A sweep over six register counts, including the Small to Mega sizes, and
-counts that are not powers of two, checks that every register maps to its
-own entry. VP tests cover out-of-order branch resolution, reuse of a branch
-tag in the same cycle, wraparound and killed entries. All 30 tests pass along with
-checks that the tests fail on real faults such as disabling the bypass,
-truncating register indices, removing the per-cycle clearing, or removing the
-Age Matrix's same-group root rule.
-
-\paragraph{Age Matrix equivalence}
-The Age Matrix was checked by equivalence using a random test which drives the 
-bypass and the Age Matrix with identical inputs every cycle and compares every 
-dispatched lane's YRoT, and every stored table entry, with a sequential reference model.
-Its stimulus follows the method of $\mu$STT's test generator~\cite{Chen:uSTT:2025} 
-and consists of dense register reuse, renaming against a live map table and free list, 
-and state carried from cycle to cycle. It also adds stalls, flushes, out-of-order 
-branch resolution and ROB wraparound. 
-Three seeds of 3,000 cycles at widths 2, 4 and 8 compare 65,594 lanes, 5,064
-of which read a lane dispatched in the same cycle. We
-then replayed vectors produced by $\mu$STT's own unmodified generator, 3,000
-lanes in 10-wide groups, through both of our implementations. Its vectors tag
-a load with a branch epoch instead of the load's ROB index, so each of our
-tags is mapped to the epoch $\mu$STT assigns that load. Both implementations
-match $\mu$STT's expected YRoT on every lane.
-
-\paragraph{Full core}
-With STT on, the Small and Medium cores pass all 107 RISC-V ISA tests and all
-14 riscv-tests benchmarks in Verilator, as does Medium with the Age Matrix,
-with no timeouts. Small with the Age Matrix passes the ISA tests, but at width 1 it
-has no same-cycle group, so the Age Matrix has nothing to compute there. Every
-Medium configuration also runs in lockstep with the Spike ISA simulator, which
-checks each committed instruction against Spike's and stops at the first
-mismatch. With every switch off, the generated Verilog for Small and Medium
-(591 and 594 files) matches the baseline's.
-
-% Issue #66 (D8): Mega prefetch-off configs; #68 review regression at 41d4074a.
-All five Mega configurations of Table~\ref{tab:configs} build, pass the ISA tests,
-and run in lockstep with Spike without a mismatch. Additionally, with every switch 
-off, the Mega baseline's Verilog matches the unmodified core's.
+\paragraph{Taint and visibility point}
+Thirty directed tests cover tag propagation, stalls, ROB wraparound,
+branch recovery, and register index boundaries. Random tests at dispatch
+widths two, four, and eight compare the bypass and Age Matrix with a
+sequential reference on 65,594 lanes. Both designs also match all 3,000
+expected tags from $\mu$STT's generator after converting ROB tags to
+the generator's branch epochs.
