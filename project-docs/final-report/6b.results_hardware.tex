@@ -35,8 +35,7 @@ In sky130 synthesis, the Age Matrix reduces the newer taint table's
 combinational delay by 42.57\% at 4.93\% more cell area. The original
 table shows the same trend (Table~\ref{tab:d_asic}). Relative to STT,
 impede removes 86.51\% of the extra cell area in the memory queue,
-while the integer queue grows by 2.54\%. Neither queue measurement
-includes the shared table.
+while the integer queue grows by 2.54\%.
 
 \begin{table}[t]
   \centering
@@ -53,10 +52,13 @@ includes the shared table.
     \midrule
     STT Age Matrix vs. bypass & +0.30\% & $19.374\to14.962$ \\
     $\mu$STT Age Matrix vs. bypass & +4.93\% & $19.344\to11.109$ \\
-    Integer queue, impede vs. STT & +2.54\% & $19.046\to19.056$ \\
-    Memory queue, impede vs. STT & $-$2.31\% & $18.330\to17.578$ \\
+    Integer queue\textsuperscript{*}, impede vs. STT & +2.54\% & $19.046\to19.056$ \\
+    Memory queue\textsuperscript{*}, impede vs. STT & $-$2.31\% & $18.330\to17.578$ \\
     \bottomrule
   \end{tabular}
+
+  \smallskip
+  {\footnotesize \textsuperscript{*}Queue results exclude the shared impede table, which is counted in the full-system results (Table~\ref{tab:d_fpga_system}).}
 \end{table}
 
 \paragraph{Reference circuit reproduction}

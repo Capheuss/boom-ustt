@@ -6,7 +6,7 @@
 All three tests leaked on the unprotected core. Spectre v1 confidently
 recovered 23 bytes, v2 recovered 24, and RSB recovered all 26. The v2 run
 actually matched all 26 bytes, but two of them fell below the confidence
-criterion. None of the four protected configurations confidently recovered
+criterion. However, none of the four protected configurations confidently recovered
 any byte in these tests (Table~\ref{tab:f2-results}). The synthesized STT assertions,
 which flag any transmitter issuing or firing with an unsafe tag, did not
 fire in any FireSim run, including the SPEC workloads.
@@ -20,8 +20,8 @@ fire in any FireSim run, including the SPEC workloads.
   scored highest in at least two of three probe rounds, using a 52-cycle
   cache-hit threshold.
   Performance is the geometric mean of cycle and IPC ratios
-  to baseline across ten workloads per suite. Bare-metal ratios are
-  measured. SPEC CPU2017 test-input ratios are estimates.}
+  to baseline across ten workloads per suite. The bare-metal ratios are
+  measured, while the SPEC CPU2017 test-input ratios are estimates.}
   \label{tab:f2-results}
   \begin{tabular}{@{}lrrrrr@{}}
     \toprule

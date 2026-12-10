@@ -8,9 +8,9 @@ Each micro-op carries a transmitter flag and a youngest root of taint
 (YRoT), the reorder buffer (ROB) index of the youngest speculative load
 it depends on. Transmitters include memory operations and control-flow
 instructions whose effects can reveal their operands. A valid tag is
-safe once it is strictly older than the visibility point (VP), the
+safe once it is strictly older than the visibility point (VP), i.e., the
 oldest unresolved branch. The comparison uses circular ROB order
-relative to the head. The recovery signal \texttt{stt\_block} holds
+relative to the head, and the recovery signal \texttt{stt\_block} holds
 transmitters during misprediction, flush, or rollback.
 
 \input{4a.approach_tracking}
